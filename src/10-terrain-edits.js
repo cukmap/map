@@ -1,3 +1,23 @@
+// ===== 땅 다듬기 1차(사용자 2026-12-01: 지형이 너무 울퉁불퉁) =====
+// 등고선에서 만든 4 m 높이 격자를 한 번 부드럽게 한다(5칸 가중 평균을 가로·세로로 두 번 ≈ 반지름 6 m).
+// 건물 둘레 8 m 안은 건물 높이와 맞아야 하므로 그대로, 8~16 m에서 천천히 섞는다. 아래 장소별 손질(평지·낮춤)은 이 다음에 그대로 적용된다.
+{const a=T.levels,N=T.nx||161,st=T.step,K=[1,4,6,4,1],KEEP=8,BL=8,ORIG=Float64Array.from(a);
+ let cur=Float64Array.from(a);
+ for(let pass=0;pass<2;pass++){const tmp=new Float64Array(N*N),out=new Float64Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,w=0;for(let d=-2;d<=2;d++){const q=i+d;if(q<0||q>=N)continue;s+=cur[j*N+q]*K[d+2];w+=K[d+2]}tmp[j*N+i]=s/w}
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,w=0;for(let d=-2;d<=2;d++){const q=j+d;if(q<0||q>=N)continue;s+=tmp[q*N+i]*K[d+2];w+=K[d+2]}out[j*N+i]=s/w}
+  cur=out}
+ const polys=B.filter(b=>b.poly&&b.poly.length>2).map(b=>{const P=b.poly;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1])}return {P,x0,x1,z0,z1}});
+ const inP=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const p=P[i],q=P[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
+ const dS=(x,z,p,q)=>{const ex=q[0]-p[0],ez=q[1]-p[1],l=ex*ex+ez*ez;let t=l?((x-p[0])*ex+(z-p[1])*ez)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t)};
+ const R=KEEP+BL;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st;let d=1e9;
+  for(const o of polys){if(x<o.x0-R||x>o.x1+R||z<o.z0-R||z>o.z1+R)continue;if(inP(x,z,o.P)){d=0;break}for(let k=0;k<o.P.length;k++)d=Math.min(d,dS(x,z,o.P[k],o.P[(k+1)%o.P.length]))}
+  if(d<=KEEP)continue;let w=Math.min(1,(d-KEEP)/BL);w=w*w*(3-2*w);const k=j*N+i;
+  // 원래 평평한 곳(운동장·테니스장·광장: 주변 3×3칸 높낮이 0.3 m 안)은 그대로 둔다
+  let lo=1e9,hi=-1e9;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=(j+dj)*N+i+di;if(j+dj<0||j+dj>=N||i+di<0||i+di>=N)continue;lo=Math.min(lo,ORIG[q]);hi=Math.max(hi,ORIG[q])}
+  const fl=Math.max(0,Math.min(1,((hi-lo)/10-.3)/.5));a[k]=ORIG[k]+(cur[k]-ORIG[k])*w*fl}}
+
 // ===== 안드레아 마루광장(필로티 데크)·앞 도로 높이 맞춤 (사용자 2026-11-02: 등고선상 경사가 있어도 실제로는 평지) =====
 // v2(사용자 2026-11-02): 평지 높이 = 니콜스관 1층(LVTAB N 28.95, 지면은 0.1 m 아래). 안드레아 기숙사 바닥(+3 m)·니콜스관과 사이 서쪽 도로·녹지대만 평탄,
 // 남쪽(성당·김수환관 계단 쪽)과 동쪽 광장(안드레아 B1 레벨)은 원래 지형으로 경사 연결(16 m)
