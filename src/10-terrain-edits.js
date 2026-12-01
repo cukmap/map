@@ -47,6 +47,19 @@
   if(d>=BL)continue;let w=1-d/BL;w=w*w*(3-2*w);const k=j*N+i,h=a[k]/10-T.base;a[k]=(h+(Y-h)*w+T.base)*10}}
 
 
+// ===== 안드레아 마루광장 = 평지 + 앞은 절벽, 그 아래 주차장 진입로 (사용자 2026-12-01) =====
+// 마루광장은 안드레아관 아래(필로티)와 같은 높이(니콜스관 1층 28.95, 지면 28.85)의 평지 — 니콜스관에서 안드레아관 아래를 지나 광장으로 나옴.
+// 광장 동쪽 끝(x 176)은 옹벽(절벽). 그 아래는 지봉로 쪽 큰길(도로 34 끝, 약 16 m)에서 들어오는 진입로이고, 옹벽에 안드레아관·김수환관 주차장 입구.
+// 지형 격자가 4 m라 절벽을 그대로 못 그리므로: 격자는 x 172까지 광장 높이, x 176부터 진입로 높이, 그 사이 비탈은 옹벽과 덮개(30-details 다음, 31-maru-plaza.js)로 가린다.
+const MARU={Y:28.85,ROADY:16,WX:176,Z0:42,Z1:88,POLY:[[122,44],[168,42],[172,42],[172,90],[176.5,88],[174.2,92],[168.2,102.9],[160,110],[150,98],[137,91],[129,69],[122,60]],DRIVE:[176,206,46,86]};
+{const a=T.levels,N=T.nx||161,st=T.step,base=T.base,BL=6,[dx0,dx1,dz0,dz1]=MARU.DRIVE;
+ const inP=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const p=P[i],q=P[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st;if(x<110||x>230||z<20||z>120)continue;const k=j*N+i,h=a[k]/10-base;
+  if(inP(x,z,MARU.POLY)||(x>=167.9&&x<=172.1&&z>=MARU.Z0&&z<=MARU.Z1)){a[k]=(MARU.Y+base)*10;continue}
+  // 진입로: 안은 평평하게, 바깥 6 m에서 원래 땅으로(옹벽 쪽은 그대로 진입로 높이)
+  const ox=x<dx0?0:x>dx1?x-dx1:0,oz=z<dz0?dz0-z:z>dz1?z-dz1:0,d=Math.hypot(ox,oz);if(x<dx0-.1||d>=BL)continue;let w=1-d/BL;w=w*w*(3-2*w);a[k]=(h+(MARU.ROADY-h)*w+base)*10}}
+globalThis.__MARU=MARU;
+
 const V10=JSON.parse(document.getElementById('v10model').textContent);let showArch=true;
 const trArch=p=>[V10.fit.x+V10.fit.scale*(V10.fit.cos*p[0]-V10.fit.sin*p[2]),V10.fit.base+p[1],V10.fit.z+V10.fit.scale*(V10.fit.sin*p[0]+V10.fit.cos*p[2])];
 const rgbArch=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
