@@ -193,7 +193,7 @@ const okC=c=>c===null||c==='air'||/^#[0-9a-f]{6}$/i.test(c);
 // 발밑: 등고선 땅만이 아니라 계단·옥상·턱·캐노피 같은 실제로 그려진 윗면과 블록 위를 밟는다
 const STEP=.6,REACH=8;
 // 몸: 사람(기본) 또는 고양이(body:'cat' — 눈높이 30cm, 몸이 작아 낮은 틈도 지나가고, 점프가 높고 빠름)
-const BODIES={person:{eye:1.62,rad:.28,hs:[.3,1,1.7],jump:7.7,walk:4.3,run:5.6},cat:{eye:.32,rad:.16,hs:[.1,.28],jump:9.2,walk:4,run:7.2}};
+const BODIES={person:{eye:1.62,rad:.28,hs:[.3,1,1.7],jump:7.7,walk:4.3,run:5.6},cat:{eye:.32,rad:.16,hs:[.1,.28],jump:9.2,walk:4,run:7.2,step:.32}};
 let BD=BODIES.person,EYE=BD.eye,RAD=BD.rad;
 let SURF=null;const BKT=4;
 function surfBuild(){SURF=new Map();const objs=[typeof build!=='undefined'?build:null,typeof roofObj!=='undefined'?roofObj:null,typeof extObj!=='undefined'?extObj:null,typeof cadObj!=='undefined'?cadObj:null].filter(o=>o&&o.src);for(const o of globalThis.__SHX||[])if(o&&o.src)objs.push(o);
@@ -237,7 +237,7 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   const fx=Math.sin(FL.yaw),fz=-Math.cos(FL.yaw),rx=Math.cos(FL.yaw),rz=Math.sin(FL.yaw);let mx=(fx*f+rx*sd),mz=(fz*f+rz*sd);const ml=Math.hypot(mx,mz);if(ml){mx=mx/ml*sp*dt;mz=mz/ml*sp*dt}
   // 옆으로: 막히면 그 축만 멈춤. 걷는 중엔 STEP 높이까지는 올라섬(계단)
   for(const [ax,az] of [[mx,0],[0,mz]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
-    if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:STEP));if(g>FL.y&&FL.ground)ny=g}
+    if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:(BD.step||STEP)));if(g>FL.y&&FL.ground)ny=g}
     if(!blocked(nx,ny,nz)){FL.x=nx;FL.z=nz;FL.y=ny}}
   const g=surfAt(FL.x,FL.z,FL.y+.05);
   if(FL.fly){const v=L?((held[' ']?1:0)-(held.shift?1:0)):0;const ny=FL.y+v*8*dt;if(!blocked(FL.x,Math.max(ny,g),FL.z))FL.y=Math.max(ny,g);if(FL.y<=g+.001&&held.shift)FL.fly=false;FL.vy=0;FL.ground=FL.y<=g+.001}
@@ -246,6 +246,8 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   if(!WALK&&(!FL.nb||now-FL.nb>700)){FL.nb=now;nearBuildings(FL.x,FL.z,40)}
   if(WALK&&(!FL.pt||now-FL.pt>150)){FL.pt=now;post({event:'fly',pos:[+FL.x.toFixed(2),+FL.y.toFixed(2),+FL.z.toFixed(2)],yaw:+FL.yaw.toFixed(3)})}
   if(TP){FL.pitch=Math.max(-1.2,Math.min(.45,FL.pitch));catPose(dt,ml);thirdCam()}else{camera.mode='walk';camera.pos=[FL.x,0,FL.z];camera.yaw=FL.yaw;camera.pitch=FL.pitch;globalThis.__FLY.y=FL.y+EYE}
+  // 턱·연석을 오르내릴 때 화면이 덜컥이지 않게 눈높이를 부드럽게 따라감(크게 바뀌면 바로)
+  {const ty=globalThis.__FLY.y;if(FL.cy==null||Math.abs(ty-FL.cy)>1.5||FL.fly)FL.cy=ty;else FL.cy+=(ty-FL.cy)*Math.min(1,dt*9);globalThis.__FLY.y=FL.cy}
   if(hold&&now-holdT>220){holdT=now;hold==='break'?doBreak():doPlace()}
   if(!WALK&&now-aimT>60){aimT=now;const p=L?aim():null;if(p&&p.hit==='vox')setOutline(p.cell,[.1,.12,.14]);else if(p&&p.prev)setOutline(p.prev,[.95,.95,.95]);else setOutline(null)}}
 addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=e.key.toLowerCase();e.preventDefault();e.stopImmediatePropagation();
@@ -282,8 +284,8 @@ let TP=false,catObj=null;
 function thirdCam(){const hx=FL.x,hy=FL.y+.58,hz=FL.z,cp=Math.cos(FL.pitch),dx=Math.sin(FL.yaw)*cp,dy=Math.sin(FL.pitch),dz=-Math.cos(FL.yaw)*cp;let t=.25,lift=0;
   // 건물·블록에 닿기 전까지만 물러나고, 땅(언덕·턱)에 묻히면 카메라를 그만큼 올린다
   const hit=(x,y,z)=>(WALK&&solidW(x,y,z))||eff(...(g=>[Math.floor(g[0]/S),Math.floor(y/S),Math.floor(g[1]/S)])(G(x,z)))!=null;
-  for(;t<1.9;t+=.08){const x=hx-dx*t,z=hz-dz*t,y=hy-dy*t+lift;if(hit(x,y,z)){t=Math.max(.25,t-.18);break}const g=surfAt(x,z,y+1.5);if(g>y-.15)lift+=g-(y-.15)}
-  if(lift>1.2)lift=1.2;camera.mode='walk';camera.pos=[hx-dx*t,0,hz-dz*t];camera.yaw=FL.yaw;camera.pitch=FL.pitch-(lift>.05?Math.atan2(lift,Math.max(t,.3))*.6:0);globalThis.__FLY.y=hy-dy*t+lift;FL.camT=t}
+  for(;t<1.9;t+=.08){const x=hx-dx*t,z=hz-dz*t,y=hy-dy*t+lift;if(hit(x,y,z)){t=Math.max(.25,t-.18);break}const g=Math.max(H(x,z),surfAt(x,z,y+1.5));if(g>y-.15)lift+=g-(y-.15)}
+  if(lift>2.5)lift=2.5;camera.mode='walk';camera.pos=[hx-dx*t,0,hz-dz*t];camera.yaw=FL.yaw;camera.pitch=FL.pitch-(lift>.05?Math.atan2(lift,Math.max(t,.3))*.6:0);globalThis.__FLY.y=hy-dy*t+lift;FL.camT=t}
 const CC={base:[.95,.7,.33],str:[.85,.52,.22],cream:[1,.94,.82],dark:[.12,.1,.09],pink:[1,.6,.7]};
 function catPose(dt,moving){const sp=Math.hypot(FL.x-(FL.px??FL.x),FL.z-(FL.pz??FL.z))/Math.max(dt,1e-3);FL.px=FL.x;FL.pz=FL.z;
   if(moving&&sp>.3){const a=Math.atan2(FL.x-(FL.qx??FL.x),-(FL.z-(FL.qz??FL.z)));if(isFinite(a)&&(FL.x!==FL.qx||FL.z!==FL.qz)){let d=a-(FL.hd??a);d=Math.atan2(Math.sin(d),Math.cos(d));FL.hd=(FL.hd??a)+d*Math.min(1,dt*12)}}
