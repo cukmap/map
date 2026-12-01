@@ -49,7 +49,7 @@ function iwTick(){requestAnimationFrame(iwTick);if(IW.ib&&(camera.mode!=='walk'|
  if(IW.ib){const L=iwLinks();iwNear.up=L.up;iwNear.down=L.down;const rt=IW.ib.rt;for(const a of rt.att){if(a.fi!==IW.fi)continue;const d=Math.hypot(a.p[0]-IW.x,a.p[1]-IW.z);if(d<2.6&&(!iwNear.exit||d<iwNear.exit.d))iwNear.exit={...a,d}}
   if(L.up)html+=`<button data-k="up">[R] ${IFN(IW.ib.d.floors[L.up.fi].id)}으로 ↑</button>`;if(L.down)html+=`<button data-k="down">[F] ${IFN(IW.ib.d.floors[L.down.fi].id)}으로 ↓</button>`;
   if(iwNear.exit&&!iwInRun())html+=`<button class="go" data-k="exit">[Space] 밖으로 · ${iwNear.exit.n.nm}</button>`}
- else if(camera.mode==='walk'){const e=iwOutdoorNear();if(e){iwNear.enter=e;html=`<button class="go" data-k="enter">[Space] ${e.ib.d.name.split('(')[0]} 들어가기 · ${IFN(e.a.n.fl)}</button>`}}
+ else if(camera.mode==='walk'&&!globalThis.__FLY){const e=iwOutdoorNear();if(e){iwNear.enter=e;html=`<button class="go" data-k="enter">[Space] ${e.ib.d.name.split('(')[0]} 들어가기 · ${IFN(e.a.n.fl)}</button>`}}
  if(html!==iwAct._h){iwAct._h=html;iwAct.innerHTML=html;iwAct.querySelectorAll('button').forEach(b=>b.onclick=()=>iwDo(b.dataset.k))}iwAct.style.display=html?'flex':'none'}
 function iwDo(k){if(k==='up'||k==='down')iwFloor(k);else if(k==='exit')iwExit();else if(k==='enter')iwEnter()}
 requestAnimationFrame(iwTick);

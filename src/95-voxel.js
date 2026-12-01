@@ -181,7 +181,8 @@ const prevC=globalThis.__CAN;globalThis.__CAN=()=>{prevC&&prevC();const t0=perfo
   while(BQh<BQ.length&&performance.now()-t0<8){const q=BQ[BQh++];if(!q.b._act)continue;rebuild(q.C);if(--q.b._pending===0&&!VSKIP.includes(q.b))VSKIP.push(q.b)}if(BQh>=BQ.length&&BQh){BQ.length=0;BQh=0}
   const ey=camera.eye||[0,0,0],eg=G(ey[0],ey[2]);for(const [C,o] of MESH){if(o.cx===undefined){const q=C.split(',').map(Number);o.cx=(q[0]+.5)*CH*S;o.cz=(q[2]+.5)*CH*S}if(Math.abs(o.cx-eg[0])>170||Math.abs(o.cz-eg[1])>170)continue;if(o.b)renderObj(o.b,camera.mvp,0);if(o.u)renderObj(o.u,camera.mvp,0)}
   if(ghost){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-2);renderObj(ghost,camera.mvp,0);gl.disable(gl.POLYGON_OFFSET_FILL)}
-  if(outline)renderObj(outline,camera.mvp,0)};
+  if(outline)renderObj(outline,camera.mvp,0);
+  if(FL&&TP&&catObj&&catObj.n&&(FL.camT||1)>.5)renderObj(catObj,camera.mvp,0)};
 function voxelMode(o){o=o||{};MODE=Object.assign({},MODE,o);if(o.stamp)MODE.stamp=o.stamp.filter(q=>Array.isArray(q)&&q.length>=4).slice(0,4000);ghostKey='';if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}
   if(MODE.tool)globalThis.__NOPICK=true;canvas.style.cursor=MODE.tool?'crosshair':'';return {tool:MODE.tool}}
 const okC=c=>c===null||c==='air'||/^#[0-9a-f]{6}$/i.test(c);
@@ -244,13 +245,14 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   if(FL.y<-200){FL.y=H(FL.x,FL.z);FL.vy=0}
   if(!WALK&&(!FL.nb||now-FL.nb>700)){FL.nb=now;nearBuildings(FL.x,FL.z,40)}
   if(WALK&&(!FL.pt||now-FL.pt>150)){FL.pt=now;post({event:'fly',pos:[+FL.x.toFixed(2),+FL.y.toFixed(2),+FL.z.toFixed(2)],yaw:+FL.yaw.toFixed(3)})}
-  camera.mode='walk';camera.pos=[FL.x,0,FL.z];camera.yaw=FL.yaw;camera.pitch=FL.pitch;globalThis.__FLY.y=FL.y+EYE;
+  if(TP){FL.pitch=Math.max(-1.2,Math.min(.45,FL.pitch));catPose(dt,ml);thirdCam()}else{camera.mode='walk';camera.pos=[FL.x,0,FL.z];camera.yaw=FL.yaw;camera.pitch=FL.pitch;globalThis.__FLY.y=FL.y+EYE}
   if(hold&&now-holdT>220){holdT=now;hold==='break'?doBreak():doPlace()}
   if(!WALK&&now-aimT>60){aimT=now;const p=L?aim():null;if(p&&p.hit==='vox')setOutline(p.cell,[.1,.12,.14]);else if(p&&p.prev)setOutline(p.prev,[.95,.95,.95]);else setOutline(null)}}
 addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=e.key.toLowerCase();e.preventDefault();e.stopImmediatePropagation();
   if(k===' '&&!e.repeat){const now=performance.now();if(now-lastSpace<300&&!WALK){FL.fly=!FL.fly;FL.vy=0;post({event:'fly',flying:FL.fly})}else if(!FL.fly&&FL.ground)FL.vy=BD.jump;lastSpace=now}
   // 달리기: W를 빠르게 두 번(마인크래프트처럼). 걷기 모드는 Shift도. Ctrl+W는 브라우저가 창을 닫아 버려서 쓰지 않게 한다
   if(k==='w'&&!e.repeat){const now=e.timeStamp;if(now-(FL.lastW||-1e9)<350)FL.sprint=true;FL.lastW=now}
+  if(k==='v'&&!e.repeat&&BD===BODIES.cat){TP=!TP;post({event:'fly',view:TP?'third':'first'})}
   if(/^[1-9]$/.test(k)&&!WALK){FL.slot=+k-1;post({event:'fly',slot:FL.slot})}
   if(k==='e'&&!WALK){document.exitPointerLock();post({event:'fly',menu:'palette'})}
   held[k]=true},true);
@@ -275,6 +277,38 @@ function spawn(o){let x=+o.x,z=+o.z,b=null;if(!(isFinite(x)&&isFinite(z))){b=CUK
 // 1인칭일 땐 지도 화면의 버튼·작은 지도·속도 막대를 숨긴다(건물 이름표만 남김)
 let HID=[];const cst=document.createElement('style');cst.textContent='body.cukfly #wspd,body.cukfly #mode,body.cukfly #intro{display:none!important}';document.head.appendChild(cst);
 function chrome(hide){document.body.classList.toggle('cukfly',hide);if(hide){HID=[];for(const el of document.body.querySelectorAll('*')){if(el===canvas||el.contains(canvas)||el.closest('#pins,#kpins,#cukcredit')||HID.some(h=>h[0].contains(el)))continue;const cs=getComputedStyle(el);if((cs.position==='absolute'||cs.position==='fixed')&&cs.display!=='none'){HID.push([el,el.style.display]);el.style.display='none'}}}else{for(const [el,d] of HID)el.style.display=d;HID=[]}}
+// ---- 3인칭(고양이 몸): 뒤에서 따라가는 카메라 + 블록 치삼이(걷기·달리기·점프 동작). V로 1인칭과 바꿈
+let TP=false,catObj=null;
+function thirdCam(){const hx=FL.x,hy=FL.y+.58,hz=FL.z,cp=Math.cos(FL.pitch),dx=Math.sin(FL.yaw)*cp,dy=Math.sin(FL.pitch),dz=-Math.cos(FL.yaw)*cp;let t=.25,lift=0;
+  // 건물·블록에 닿기 전까지만 물러나고, 땅(언덕·턱)에 묻히면 카메라를 그만큼 올린다
+  const hit=(x,y,z)=>(WALK&&solidW(x,y,z))||eff(...(g=>[Math.floor(g[0]/S),Math.floor(y/S),Math.floor(g[1]/S)])(G(x,z)))!=null;
+  for(;t<1.9;t+=.08){const x=hx-dx*t,z=hz-dz*t,y=hy-dy*t+lift;if(hit(x,y,z)){t=Math.max(.25,t-.18);break}const g=surfAt(x,z,y+1.5);if(g>y-.15)lift+=g-(y-.15)}
+  if(lift>1.2)lift=1.2;camera.mode='walk';camera.pos=[hx-dx*t,0,hz-dz*t];camera.yaw=FL.yaw;camera.pitch=FL.pitch-(lift>.05?Math.atan2(lift,Math.max(t,.3))*.6:0);globalThis.__FLY.y=hy-dy*t+lift;FL.camT=t}
+const CC={base:[.95,.7,.33],str:[.85,.52,.22],cream:[1,.94,.82],dark:[.12,.1,.09],pink:[1,.6,.7]};
+function catPose(dt,moving){const sp=Math.hypot(FL.x-(FL.px??FL.x),FL.z-(FL.pz??FL.z))/Math.max(dt,1e-3);FL.px=FL.x;FL.pz=FL.z;
+  if(moving&&sp>.3){const a=Math.atan2(FL.x-(FL.qx??FL.x),-(FL.z-(FL.qz??FL.z)));if(isFinite(a)&&(FL.x!==FL.qx||FL.z!==FL.qz)){let d=a-(FL.hd??a);d=Math.atan2(Math.sin(d),Math.cos(d));FL.hd=(FL.hd??a)+d*Math.min(1,dt*12)}}
+  FL.qx=FL.x;FL.qz=FL.z;if(FL.hd==null)FL.hd=FL.yaw;
+  FL.ph=(FL.ph||0)+Math.min(sp,8)*dt*7;FL.mv=(FL.mv||0)+((sp>.3?1:0)-(FL.mv||0))*Math.min(1,dt*8);FL.tt=(FL.tt||0)+dt;
+  const m=[],h=FL.hd,fx=Math.sin(h),fz=-Math.cos(h),rx=Math.cos(h),rz=Math.sin(h),air=!FL.ground,bob=FL.mv*Math.abs(Math.sin(FL.ph))*.02;
+  const W=(lx,ly,lz)=>[FL.x+rx*lx+fx*lz,FL.y+ly,FL.z+rz*lx+fz*lz];
+  // 상자: 고양이 기준(x 오른쪽, y 위, z 앞). piv=[y,z,각]이면 그 점을 축으로 앞뒤로 돌림
+  const bx=(x0,x1,y0,y1,z0,z1,c,piv)=>{const P=(x,y,z)=>{if(piv){const [py,pz,a]=piv,cy=y-py,cz=z-pz,co=Math.cos(a),si=Math.sin(a);y=py+cy*co-cz*si;z=pz+cy*si+cz*co}return [x,y,z]};
+    for(const [nx,ny,nz,q] of F){const v=q.map(([a,b,d])=>P(a?x1:x0,b?y1:y0,d?z1:z0)),n0=P(nx,ny,nz),o=P(0,0,0),n=[n0[0]-o[0],n0[1]-o[1],n0[2]-o[2]];
+      const wn=[rx*n[0]+fx*n[2],n[1],rz*n[0]+fz*n[2]];for(const t of [0,1,2,0,2,3]){const w=W(...v[t]);m.push(w[0],w[1],w[2],wn[0],wn[1],wn[2],c[0],c[1],c[2],0,0)}}};
+  const sw=a=>air?a:Math.sin(FL.ph+a)*.7*FL.mv,b=.13+bob,lean=air?(FL.vy>0?-.25:.15):0;
+  // 다리(대각선끼리 같이)
+  bx(.04,.1,0,b+.02,.11,.17,CC.cream,[b,.14,air?.9:sw(0)]);bx(-.1,-.04,0,b+.02,.11,.17,CC.cream,[b,.14,air?.9:sw(Math.PI)]);
+  bx(.04,.1,0,b+.02,-.17,-.11,CC.base,[b,-.14,air?-.9:sw(Math.PI)]);bx(-.1,-.04,0,b+.02,-.17,-.11,CC.base,[b,-.14,air?-.9:sw(0)]);
+  // 몸(줄무늬), 배
+  for(let k=0;k<4;k++)bx(-.11,.11,b+.04,b+.21,-.22+k*.11,-.11+k*.11,k%2?CC.str:CC.base,[b+.12,0,lean]);
+  bx(-.1,.1,b+.02,b+.05,-.2,.2,CC.cream,[b+.12,0,lean]);
+  // 머리·귀·주둥이·눈·코
+  const hp=[b+.12,0,lean];bx(-.11,.11,b+.12,b+.32,.18,.38,CC.base,hp);bx(-.06,.06,b+.13,b+.2,.38,.43,CC.cream,hp);bx(-.02,.02,b+.19,b+.22,.43,.44,CC.pink,hp);
+  bx(.04,.08,b+.23,b+.27,.38,.39,CC.dark,hp);bx(-.08,-.04,b+.23,b+.27,.38,.39,CC.dark,hp);
+  bx(.04,.1,b+.32,b+.39,.26,.31,CC.str,hp);bx(-.1,-.04,b+.32,b+.39,.26,.31,CC.str,hp);
+  // 꼬리: 위로 들고 살랑
+  const ta=-.9+Math.sin(FL.tt*3)*.18-FL.mv*.3;bx(-.025,.025,b+.17,b+.22,-.5,-.21,CC.str,[b+.2,-.21,ta]);
+  if(!catObj)catObj={buffer:gl.createBuffer(),n:0,__keep:1};gl.bindBuffer(gl.ARRAY_BUFFER,catObj.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m),gl.DYNAMIC_DRAW);catObj.n=m.length/11}
 const STAMPS=new Map();
 function voxelStamp(o){o=o||{};const id=String(o.id||'s'+STAMPS.size);voxelUnstamp(id);const x=+o.x,z=+o.z;if(!isFinite(x)||!isFinite(z))throw new Error('위치(x, z)를 알려 주세요.');
   const y=isFinite(+o.y)?+o.y:surfAt(x,z,H(x,z)+(+o.above||3)),g=G(x,z),i0=Math.floor(g[0]/S),j0=Math.floor((y+.001)/S),k0=Math.floor(g[1]/S),put=[];
@@ -284,11 +318,12 @@ function voxelStamp(o){o=o||{};const id=String(o.id||'s'+STAMPS.size);voxelUnsta
 function voxelUnstamp(id){const put=STAMPS.get(String(id));if(!put)return false;for(const c of put)setCell(c[0],c[1],c[2],null);STAMPS.delete(String(id));return true}
 function voxelFly(o){o=o||{};if(o.unlock&&FL){FL.active=false;for(const k in held)held[k]=false;if(locked())document.exitPointerLock();return {on:true,locked:false}}
   if(o.on===false){if(FL){FL=null;chrome(false);globalThis.__FLY=null;if(locked())document.exitPointerLock();setOutline(null);const ob=document.getElementById('orbitBtn');if(ob)ob.click()}return {on:false}}
+  if(o.view)TP=o.view==='third'&&(BD===BODIES.cat||o.body==='cat');
   if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
   if(FL&&o.slots)FL.slots=o.slots.map(s=>s.stamp?{stamp:s.stamp.filter(q=>Array.isArray(q)&&q.length>=4&&okC(q[3])).slice(0,4000),name:s.name}:{color:okC(s.color)?s.color:'#c0392b'});
   if(FL&&isFinite(+o.slot))FL.slot=Math.max(0,Math.min(FL.slots.length-1,+o.slot|0));
   if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
-  return FL?{on:true,x:FL.x,y:FL.y,z:FL.z,slot:FL.slot,flying:FL.fly,locked:locked()}:{on:false}}
+  return FL?{on:true,view:TP?'third':'first',x:FL.x,y:FL.y,z:FL.z,slot:FL.slot,flying:FL.fly,locked:locked()}:{on:false}}
 
 function voxelApply(cells){let n=0;for(const q of cells||[]){if(!Array.isArray(q)||!okC(q[3]))continue;const [i,j,k]=q.map(v=>v|0);if(setCell(i,j,k,q[3]))n++}return {count:VOX.size,applied:n}}
 function voxelReset(cells){for(const C of CHUNK.keys())DIRTY.add(C);VOX.clear();CHUNK.clear();return voxelApply(cells)}
