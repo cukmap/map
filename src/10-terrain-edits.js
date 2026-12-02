@@ -52,17 +52,29 @@
 // 광장 동쪽(x 약 163)부터는 나무가 빽빽한 급한 비탈. 큰길(지봉로45번길)에서 들어온 두 갈래 길(가운데 화단 섬)이 비탈 발치(173, 70)에서 만나고,
 // 거기에 비탈을 파고 들어가는 콘크리트 상자 모양 주차장 입구(차로 2개 폭), 오른쪽(북쪽)엔 계단처럼 올라가는 흰 옹벽. 남쪽 갈래는 김수환관 쪽 주차장.
 const MARU={Y:28.85,POLY:[[122,44],[160,44],[162,52],[164,70],[166,84],[168.2,102.9],[160,110],[150,98],[137,91],[129,69],[122,60]],
-  PORTAL:{cx:173.5,cz:70,fx:.75,fz:-.66,w:7.6,h:3.8,d:7}};
+  PORTAL:{cx:173.8,cz:72.2,fx:.90,fz:-.42,w:7.4,h:3.4,d:7},  // 설계도 옹벽선(171.5,69)~(175.5,76)이 입구 앞면
+  // 정사영상을 보고 그린 길(바닥 그림도 같은 다각형으로 칠함: tools/paint_roads_maru.py) — 이 위의 생울타리·나무는 뺀다
+  ROADS:[[[201.7,44.2],[206.7,40],[213.3,33.3],[223.3,35.8],[233.3,43.3],[243.3,52.5],[250,61.7],[250,73.3],[240,68.3],[228.3,63.3],[218.3,61.7],[211.7,58.3],[206.7,54.2],[202.5,50.8]],
+   [[201.5,43.5],[204,47],[201,50.5],[182.5,68],[176,73.5],[172.5,68.6]],
+   [[208,57.5],[215,60],[212.5,64.5],[206,70],[200.8,74.6],[176,75.5],[175,70.5],[183,70],[200,70],[205,66]],
+   [[170.5,66],[177,64],[181,72],[176.5,77]]],
+  // 북쪽 갈래 북쪽 가장자리의 흰 옹벽(국토지리정보원 옹벽선)
+  WALL:[[172,68],[180,63],[187,56],[201,43]]};
 {const a=T.levels,N=T.nx||161,st=T.step,base=T.base,P=MARU.PORTAL,l=Math.hypot(P.fx,P.fz);P.fx/=l;P.fz/=l;P.sx=-P.fz;P.sz=P.fx;
  const inP=(x,z,Q)=>{let c=false;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const p=Q[i],q=Q[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
- const h0=(x,z)=>{const fx=(x-T.x0)/st,fz=(z-T.z0)/st,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*N+i;return ((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+N]*(1-u)+a[k+N+1]*u)*v)/10-base};
- // 입구 바닥 = 입구 바로 앞 길 높이
- P.y0=h0(P.cx+P.fx*3,P.cz+P.fz*3);MARU.portalY=P.y0;
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st;if(x<110||x>200||z<30||z>115)continue;const k=j*N+i;
-  if(inP(x,z,MARU.POLY)){a[k]=(MARU.Y+base)*10;continue}
-  // 입구 상자 자리의 땅은 상자 바닥 아래로(상자 벽·지붕이 덮음)
-  const dx=x-P.cx,dz=z-P.cz,A=dx*P.fx+dz*P.fz,Bq=dx*P.sx+dz*P.sz;if(A<=1.5&&A>=-P.d-7&&Math.abs(Bq)<=P.w/2+5)a[k]=Math.min(a[k],(P.y0-.3+base)*10)}}
+ const bil=L=>(x,z)=>{const fx=Math.max(0,Math.min(N-1.001,(x-T.x0)/st)),fz=Math.max(0,Math.min(N-1.001,(z-T.z0)/st)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*N+i;return ((L[k]*(1-u)+L[k+1]*u)*(1-v)+(L[k+N]*(1-u)+L[k+N+1]*u)*v)/10-base};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st;if(x<110||x>200||z<30||z>115)continue;if(inP(x,z,MARU.POLY))a[j*N+i]=(MARU.Y+base)*10}
+ // 입구 상자 자리를 파기 전 땅(상자 둘레는 이 높이로 덮개를 다시 그림: 31-maru-plaza.js)
+ const ORIG=Float32Array.from(a);MARU.origH=bil(ORIG);
+ P.y0=MARU.origH(P.cx+P.fx*3,P.cz+P.fz*3);MARU.portalY=P.y0;
+ // 입구 상자 자리의 땅은 상자 바닥 아래로(4 m 격자라 넉넉히 판다. 판 자리는 덮개가 원래 높이로 덮음)
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st,dx=x-P.cx,dz=z-P.cz,A=dx*P.fx+dz*P.fz,Bq=dx*P.sx+dz*P.sz;
+  if(A<=1.5&&A>=-P.d-7&&Math.abs(Bq)<=P.w/2+5){const k=j*N+i;a[k]=Math.min(a[k],(P.y0-.3+base)*10)}}}
+{const ch=Q=>{let P=Q.map(p=>[p[0],p[1]]);for(let n=0;n<3;n++){const R=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];R.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}P=R}return P};MARU.roadsS=MARU.ROADS.map(ch)}
 globalThis.__MARU=MARU;
+// 마루광장 앞 진입로·갈림목 길 위인지(margin m 만큼 넓혀서)
+globalThis.__onMaruRoad=(x,z,margin=0)=>{for(const Q of MARU.roadsS){let c=false;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const p=Q[i],q=Q[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}if(c)return true;
+  if(margin>0)for(let i=0,j=Q.length-1;i<Q.length;j=i++){const p=Q[j],q=Q[i],ex=q[0]-p[0],ez=q[1]-p[1],L=ex*ex+ez*ez;let t=L?((x-p[0])*ex+(z-p[1])*ez)/L:0;t=Math.max(0,Math.min(1,t));if(Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t)<margin)return true}}return false};
 // 입구 상자(+앞쪽 여유 front m) 안인지
 globalThis.__inPortal=(p,front=1.5)=>{const P=MARU.PORTAL,dx=p[0]-P.cx,dz=p[1]-P.cz,A=dx*P.fx+dz*P.fz,B=dx*P.sx+dz*P.sz;return A<=front&&A>=-P.d-1&&Math.abs(B)<=P.w/2+2.5||(A>=0&&A<=front&&B<=0&&B>=-P.w/2-2.5-1)};
 
