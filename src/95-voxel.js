@@ -201,7 +201,7 @@ function surfBuild(){SURF=new Map();const objs=[typeof build!=='undefined'?build
   const inB=(x,z)=>{for(const b of B){const P=b.poly;if(!P||P.length<3)continue;let c=false;for(let a=0,d=P.length-1;a<P.length;d=a++){const p=P[a],q=P[d];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}if(c)return true}return false};
   for(const o of objs){const a=o.src,bl=(typeof build!=='undefined'&&o===build)||(typeof roofObj!=='undefined'&&o===roofObj);for(let t=0;t+32<a.length;t+=33){const x0=a[t],y0=a[t+1],z0=a[t+2],x1=a[t+11],y1=a[t+12],z1=a[t+13],x2=a[t+22],y2=a[t+23],z2=a[t+24];
     const ux=x1-x0,uy=y1-y0,uz=z1-z0,vx=x2-x0,vy=y2-y0,vz=z2-z0,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);if(!l||Math.abs(ny)/l<.55)continue;if(bl&&!WALK&&inB((x0+x1+x2)/3,(z0+z1+z2)/3))continue;
-    const T=[x0,y0,z0,x1,y1,z1,x2,y2,z2],bx0=Math.floor(Math.min(x0,x1,x2)/BKT),bx1=Math.floor(Math.max(x0,x1,x2)/BKT),bz0=Math.floor(Math.min(z0,z1,z2)/BKT),bz1=Math.floor(Math.max(z0,z1,z2)/BKT);
+    const T=[x0,y0,z0,x1,y1,z1,x2,y2,z2,bl?0:1],bx0=Math.floor(Math.min(x0,x1,x2)/BKT),bx1=Math.floor(Math.max(x0,x1,x2)/BKT),bz0=Math.floor(Math.min(z0,z1,z2)/BKT),bz1=Math.floor(Math.max(z0,z1,z2)/BKT);
     if((bx1-bx0+1)*(bz1-bz0+1)>400)continue;for(let bx=bx0;bx<=bx1;bx++)for(let bz=bz0;bz<=bz1;bz++){const K=bx+','+bz;if(!SURF.has(K))SURF.set(K,[]);SURF.get(K).push(T)}}}}
 // (x,z)에서 높이 yMax 이하에 있는 가장 높은 디딤면
 function freeSrc(all){for(const o of [typeof ter!=='undefined'?ter:null,typeof forest!=='undefined'?forest:null,typeof contour!=='undefined'?contour:null,typeof steepObj!=='undefined'?steepObj:null])if(o)o.src=undefined;
@@ -213,7 +213,11 @@ function surfAt(x,z,yMax){if(WALK&&FL&&!NOIN){const o=inSurf(x,z,yMax);if(o!=nul
   return h}
 function onSurf(x,y,z){const g=surfAt(x,z,y+.02);return y<=g+.02&&y>g-.35}
 // 몸이 들어갈 수 없는 곳(건물 안, 블록)
-function blocked(x,y,z){if(WALK&&FL){const r=inBlocked(x,y,z);if(r!==undefined)return r}for(const [dx,dz] of [[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]]){const px=x+dx,pz=z+dz;
+// 걷기에서 계단 옆면·옹벽·담·벤치처럼 '저절로 올라설 수 있는 높이'보다 높은 윗면이 몸 높이 안에 있으면 벽으로 친다(2026-12-02: 구조물 통과 막기)
+function lowTop(x,z,yMax){let h=-1e9;const L=SURF.get(Math.floor(x/BKT)+','+Math.floor(z/BKT));if(L)for(const T of L){if(!T[9])continue;const d=(T[5]-T[8])*(T[0]-T[6])+(T[6]-T[3])*(T[2]-T[8]);if(!d)continue;const a=((T[5]-T[8])*(x-T[6])+(T[6]-T[3])*(z-T[8]))/d,b=((T[8]-T[2])*(x-T[6])+(T[0]-T[6])*(z-T[8]))/d,c=1-a-b;if(a<-1e-4||b<-1e-4||c<-1e-4)continue;const y=a*T[1]+b*T[4]+c*T[7];if(y<=yMax+.002&&y>h)h=y}return h}
+// 몸 높이 안의 높은 윗면(모든 것) 또는 2.2 m 안의 담·옹벽·계단·벤치 같은 낮은 구조물 윗면(건물 지붕·다리는 빼고) — 저절로 올라설 수 있는 높이보다 높으면 벽
+function tallStep(x,y,z){if(!SURF||FL.fly)return false;const st=y+(BD.step||STEP)+.03,top=y+(BD===BODIES.cat?.42:1.75);if(surfAt(x,z,top)>st)return true;return lowTop(x,z,y+2.2)>st}
+function blocked(x,y,z){if(WALK&&FL){const r=inBlocked(x,y,z);if(r!==undefined)return r;if(!FL.ins&&tallStep(x,y,z))return true}for(const [dx,dz] of [[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]]){const px=x+dx,pz=z+dz;
     const gg=G(px,pz),gi=Math.floor(gg[0]/S),gk=Math.floor(gg[1]/S);for(const hy of BD.hs){const py=y+hy;if(eff(gi,Math.floor(py/S),gk)!=null)return true;const BW=globalThis.__BW;if(BW){if(BW.solid(px,py,pz))return true}else if(WALK&&solidW(px,py,pz))return true;if(WALK)for(const q of globalThis.__SOLIDX||[]){if(py<=q.y0||py>=q.y1)continue;if(q.ux!=null){const dx=px-q.cx,dz=pz-q.cz;if(Math.abs(dx*q.ux+dz*q.uz)<q.hd&&Math.abs(-dx*q.uz+dz*q.ux)<q.hw)return true}else if(px>q.x0&&px<q.x1&&pz>q.z0&&pz<q.z1)return true}}}return false}
 let FL=null,WALK=false;const held={};
 function slotItem(){return FL&&FL.slots[FL.slot]||{color:'#c0392b'}}
@@ -359,12 +363,12 @@ function voxelFly(o){o=o||{};if(o.unlock&&FL){FL.active=false;for(const k in hel
   if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
   if(FL&&o.slots)FL.slots=o.slots.map(s=>s.stamp?{stamp:s.stamp.filter(q=>Array.isArray(q)&&q.length>=4&&okC(q[3])).slice(0,4000),name:s.name}:{color:okC(s.color)?s.color:'#c0392b'});
   if(FL&&isFinite(+o.slot))FL.slot=Math.max(0,Math.min(FL.slots.length-1,+o.slot|0));
-  if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
+  if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);if(blocked(FL.x,FL.y,FL.z))FL.y=surfAt(FL.x,FL.z,FL.y+3); /* 계단·턱 아래로 떨어지지 않게 그 위로 */FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
   return FL?{on:true,view:TP?'third':'first',x:FL.x,y:FL.y,z:FL.z,slot:FL.slot,flying:FL.fly,locked:locked()}:{on:false}}
 
 function voxelApply(cells){let n=0;for(const q of cells||[]){if(!Array.isArray(q)||!okC(q[3]))continue;const [i,j,k]=q.map(v=>v|0);if(setCell(i,j,k,q[3]))n++}return {count:VOX.size,applied:n}}
 function voxelReset(cells){for(const C of CHUNK.keys())DIRTY.add(C);VOX.clear();CHUNK.clear();return voxelApply(cells)}
 function voxelInfo(){return {count:VOX.size,size:S,max:MAX}}
 Object.assign(globalThis.__KIT||{},{voxelMode,voxelApply,voxelReset,voxelInfo,voxelFly,voxelStamp,voxelUnstamp});
-globalThis.__VOXDBG={surfAt,blocked,get FL(){return FL},get GDOORS(){return GDOORS},aim,doPlace,doBreak,eff,bcell,VSKIP,MESH,BQ:()=>BQ.length-BQh,findB:n=>CUKPICK.findB(n),TH,srcMB:()=>{const o={};for(const [n,v] of [['ter',typeof ter!=='undefined'?ter:null],['build',typeof build!=='undefined'?build:null],['forest',typeof forest!=='undefined'?forest:null],['roofObj',typeof roofObj!=='undefined'?roofObj:null],['extObj',typeof extObj!=='undefined'?extObj:null],['cadObj',typeof cadObj!=='undefined'?cadObj:null],['contour',typeof contour!=='undefined'?contour:null]])o[n]=v&&v.src?Math.round(v.src.length*8/1e5)/10:0;return o},stats:()=>{bvAll();const o={};for(const b of B)for(const e of b._bents||[])o[e.t]=(o[e.t]||0)+1;return o}};
+globalThis.__VOXDBG={tallStep,solidW:(x,y,z)=>solidW(x,y,z),surfAt,blocked,get FL(){return FL},get GDOORS(){return GDOORS},aim,doPlace,doBreak,eff,bcell,VSKIP,MESH,BQ:()=>BQ.length-BQh,findB:n=>CUKPICK.findB(n),TH,srcMB:()=>{const o={};for(const [n,v] of [['ter',typeof ter!=='undefined'?ter:null],['build',typeof build!=='undefined'?build:null],['forest',typeof forest!=='undefined'?forest:null],['roofObj',typeof roofObj!=='undefined'?roofObj:null],['extObj',typeof extObj!=='undefined'?extObj:null],['cadObj',typeof cadObj!=='undefined'?cadObj:null],['contour',typeof contour!=='undefined'?contour:null]])o[n]=v&&v.src?Math.round(v.src.length*8/1e5)/10:0;return o},stats:()=>{bvAll();const o={};for(const b of B)for(const e of b._bents||[])o[e.t]=(o[e.t]||0)+1;return o}};
 })()}

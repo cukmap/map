@@ -18,6 +18,31 @@
   let lo=1e9,hi=-1e9;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=(j+dj)*N+i+di;if(j+dj<0||j+dj>=N||i+di<0||i+di>=N)continue;lo=Math.min(lo,ORIG[q]);hi=Math.max(hi,ORIG[q])}
   const fl=Math.max(0,Math.min(1,((hi-lo)/10-.3)/.5));a[k]=ORIG[k]+(cur[k]-ORIG[k])*w*fl}}
 
+// ===== 길 정비 1차(사용자 2026-12-02: 등고선을 그대로 따르면 길이 울퉁불퉁 — 실제 길은 토목 공사로 고르게 만들었을 것) =====
+// 차로(service)·보행로(pedestrian) 가운데선을 2 m 간격으로 따라가며 높이를 재고, 앞뒤 약 ±16 m로 부드럽게 한 '길 단면 높이'를 만든다.
+// 길 폭 안(차로 반폭 3.5 m, 보행로 2.5 m + 격자 여유 1 m)은 그 높이로 평평하게(가로 기울기 없음), 바깥 6 m에서 원래 땅으로 이어 붙인다.
+// 계단(steps)·오솔길(footway)·건물 안은 손대지 않는다. 장소별 손질(마루광장·성당 광장 등)은 이 다음에 그대로 적용된다.
+{const a=T.levels,N=T.nx||161,st=T.step,base=T.base,HALF={service:3.5,pedestrian:2.5},BL=6;
+ const bil=(x,z)=>{const fx=Math.max(0,Math.min(N-1.001,(x-T.x0)/st)),fz=Math.max(0,Math.min(N-1.001,(z-T.z0)/st)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*N+i;return ((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+N]*(1-u)+a[k+N+1]*u)*v)/10-base};
+ const polys=B.filter(b=>b.poly&&b.poly.length>2).map(b=>b.poly);
+ const inP=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const p=P[i],q=P[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
+ const inB=(x,z)=>polys.some(P=>inP(x,z,P));
+ const SUM=new Float64Array(N*N),WS=new Float64Array(N*N),WMAX=new Float32Array(N*N);
+ for(const [type,pts] of DATA.roads||[]){const hw=HALF[type];if(!hw||!pts||pts.length<2)continue;
+  // 2 m 간격으로 다시 나누고 높이 재기
+  const S=[];for(let i=0;i+1<pts.length;i++){const p=pts[i],q=pts[i+1],L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(L/2));for(let t=0;t<n;t++)S.push([p[0]+(q[0]-p[0])*t/n,p[1]+(q[1]-p[1])*t/n])}S.push(pts[pts.length-1]);
+  if(S.length<3)continue;const h0=S.map(p=>bil(p[0],p[1])),inb=S.map(p=>inB(p[0],p[1]));
+  // 가우스 평균(σ≈8 m = 4칸), 끝은 원래 높이에 붙여 둠(다른 길과 만나는 곳이 어긋나지 않게)
+  const sm=h0.map((_,i)=>{let s=0,w=0;for(let d=-8;d<=8;d++){const k=i+d;if(k<0||k>=S.length)continue;const ww=Math.exp(-d*d/32);s+=h0[k]*ww;w+=ww}return s/w});
+  const end=i=>Math.min(1,Math.min(i,S.length-1-i)/4);const prof=sm.map((v,i)=>h0[i]+(v-h0[i])*end(i));
+  // 둘레 격자 칸에 그 높이를 나눠 줌
+  const R=hw+1+BL;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of S){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
+  const i0=Math.max(0,Math.floor((x0-R-T.x0)/st)),i1=Math.min(N-1,Math.ceil((x1+R-T.x0)/st)),j0=Math.max(0,Math.floor((z0-R-T.z0)/st)),j1=Math.min(N-1,Math.ceil((z1+R-T.z0)/st));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=T.x0+i*st,z=T.z0+j*st;let bd=1e9,bh=0,bk=0;
+    for(let k=0;k+1<S.length;k++){const p=S[k],q=S[k+1],ex=q[0]-p[0],ez=q[1]-p[1],l=ex*ex+ez*ez;let t=l?((x-p[0])*ex+(z-p[1])*ez)/l:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t);if(d<bd){bd=d;bh=prof[k]+(prof[k+1]-prof[k])*t;bk=k}}
+    if(bd>=R||inb[bk]||inB(x,z))continue;let w=bd<=hw+1?1:1-(bd-hw-1)/BL;w=w*w*(3-2*w);const K=j*N+i;SUM[K]+=bh*w;WS[K]+=w;WMAX[K]=Math.max(WMAX[K],w)}}
+ for(let K=0;K<N*N;K++){if(!WS[K])continue;const tgt=SUM[K]/WS[K],h=a[K]/10-base,w=WMAX[K];a[K]=(h+(tgt-h)*w+base)*10}}
+
 // ===== 안드레아 마루광장(필로티 데크)·앞 도로 높이 맞춤 (사용자 2026-11-02: 등고선상 경사가 있어도 실제로는 평지) =====
 // v2(사용자 2026-11-02): 평지 높이 = 니콜스관 1층(LVTAB N 28.95, 지면은 0.1 m 아래). 안드레아 기숙사 바닥(+3 m)·니콜스관과 사이 서쪽 도로·녹지대만 평탄,
 // 남쪽(성당·김수환관 계단 쪽)과 동쪽 광장(안드레아 B1 레벨)은 원래 지형으로 경사 연결(16 m)
@@ -89,6 +114,7 @@ function wireV10Focus(fn){if($('v10Toggle'))$('v10Toggle').onclick=()=>{showArch
 
 const C={brick:[.61,.36,.31],cream:[.79,.73,.61],sand:[.72,.69,.58],ivory:[.83,.82,.71],slate:[.47,.54,.59],blue:[.56,.69,.72],neutral:[.65,.70,.64],glass:[.31,.51,.59]};
 const TN=T.nx||33,TM=TN-1-1e-5,H=(x,z)=>{let fx=Math.max(0,Math.min(TM,(x-T.x0)/T.step)),fz=Math.max(0,Math.min(TM,(z-T.z0)/T.step)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*TN+i,a=T.levels;return ((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+TN]*(1-u)+a[k+TN+1]*u)*v)/10-T.base};
+globalThis.__H=H; // 디버그·시험용(지형 높이)
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,lerp=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
 const inside=(x,z,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
