@@ -32,8 +32,8 @@
  {const bS=B.find(b=>b.code==='S');if(bS&&bS.roof!=null){const T=[[201,132],[221,128],[240,192],[225,196]],top=(bS.spec&&bS.spec.datum!=null?bS.spec.datum:bS.ground)+55.3,g0=bS.ground;
   const m0=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2],e=[T[1][0]-T[0][0],T[1][1]-T[0][1]],el=Math.hypot(...e),eu=[e[0]/el,e[1]/el],out=[eu[1],-eu[0]];
   const gl=[.32,.45,.52],fr=[.80,.80,.78],B2=(c,hw,hd,y0,yt,col)=>{const P=[[-hw,0],[hw,0],[hw,hd],[-hw,hd]].map(([a,b])=>[c[0]+eu[0]*a+out[0]*b,c[1]+eu[1]*a+out[1]*b]);for(let i=0;i<4;i++){const p=P[i],q=P[(i+1)%4];quad(mesh,[p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],yt,q[1]],[p[0],yt,p[1]],col)}quad(mesh,[P[0][0],yt,P[0][1]],[P[1][0],yt,P[1][1]],[P[2][0],yt,P[2][1]],[P[3][0],yt,P[3][1]],col)};
-  B2(m0,2.6,2.2,g0,top+1.6,gl);for(let y=g0+3.4;y<top+1.4;y+=3.4)B2(m0,2.65,2.25,y,y+.12,fr);for(const a of [-2.6,0,2.6])B2([m0[0]+eu[0]*a,m0[1]+eu[1]*a],.07,2.26,g0,top+1.6,fr);
-  const TR=[[185.46, 136.55], [220.93, 126.02], [231.18, 160.53], [195.71, 171.06]]/* 2026-11-11 고층부 = 가운데 구멍 네모(kpatch2) */,C=TR.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]),E=TR.map(p=>{const v=[p[0]-C[0],p[1]-C[1]],l=Math.hypot(...v);return [p[0]+v[0]/l*.8,p[1]+v[1]/l*.8]});
+  /* 2026-12-02: 유리 계단실은 고층부 북쪽 끝 파란 엘리베이터 탑(kim-tower/building.json)으로 대신 */
+  const TR=[[155.6,144.9],[173.0,139.6],[183.6,175.0],[166.4,180.2]]/* 2026-12-02 고층부를 광장 가장자리로(로드뷰 방위 측정) */,C=TR.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]),E=TR.map(p=>{const v=[p[0]-C[0],p[1]-C[1]],l=Math.hypot(...v);return [p[0]+v[0]/l*.8,p[1]+v[1]/l*.8]});
   for(let i=0;i<4;i++){const p=E[i],q=E[(i+1)%4],p2=TR[i],q2=TR[(i+1)%4];for(const [yy,col] of [[top+.25,[.88,.88,.86]],[top,[.74,.74,.72]]])quad(mesh,[p[0],yy,p[1]],[q[0],yy,q[1]],[q2[0],yy,q2[1]],[p2[0],yy,p2[1]],col)}
   for(let i=0;i<4;i++){const p=E[i],q=E[(i+1)%4];quad(mesh,[p[0],top,p[1]],[q[0],top,q[1]],[q[0],top+.25,q[1]],[p[0],top+.25,p[1]],[.88,.88,.86])}}}
  // 유리 연결 브리지: 계단 아래쪽 구간 위를 가로지름(사진상 김수환관 고층부 ↔ 맞은편 저층 벽돌동)
