@@ -39,8 +39,12 @@
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st;if(x<-175||x>-100||z<-175||z>-95)continue;let d=0;if(!inP(x,z,CH_DIP)){d=1e9;for(let k=0;k<CH_DIP.length;k++)d=Math.min(d,dS(x,z,CH_DIP[k],CH_DIP[(k+1)%CH_DIP.length]))}
   if(d>=BL)continue;let w=1-d/BL;w=w*w*(3-2*w);a[j*N+i]-=D*10*w}}
 
-// 김수환관 강당 지붕 = 성당 앞 광장(2026-11-11 사용자): 광장을 평평하게(29.4 m), 바깥 6 m에서 원래 지형으로 — 광장 범위만
-{const PZ=[[153.26,144.03],[173.75,213.05],[126.78,226.99],[106.29,157.97]],a=T.levels,N=T.nx||161,st=T.step,BL=6,Y=29.4;
+// 김수환관 강당 지붕 = 성당 앞 광장(2026-11-11 사용자): 광장을 평평하게, 바깥 6 m에서 원래 지형으로 — 광장 범위만
+// 높이(2026-12-02 사용자: 광장에서 보면 김수환관이 광장보다 꺼져 보임): 29.4 → 27.2 m.
+//  근거: 설계도 광장 표고점 52.2·51.8·51.65·52.38(지도 높이 = −25) 평균 27.2, 광장 동쪽 김수환관 3층 동 지붕 27.4와 같은 높이로 이어짐.
+//  강당 동(kim-tower 의 15.32 m 동)은 지붕 = 광장이 되도록 13.2 m 로, 광장 위 계단실·천창·덧면(kimsuhwan/details.js)은 globalThis.__PLAZAY 를 씀
+globalThis.__PLAZAY=27.2;
+{const PZ=[[153.26,144.03],[173.75,213.05],[126.78,226.99],[106.29,157.97]],a=T.levels,N=T.nx||161,st=T.step,BL=6,Y=globalThis.__PLAZAY;
  const inP=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const p=P[i],q=P[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
  const dS=(x,z,p,q)=>{const ex=q[0]-p[0],ez=q[1]-p[1],l=ex*ex+ez*ez;let t=l?((x-p[0])*ex+(z-p[1])*ez)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-p[0]-ex*t,z-p[1]-ez*t)};
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st;if(x<90||x>215||z<120||z>240)continue;let d=0;if(!inP(x,z,PZ)){d=1e9;for(let k=0;k<PZ.length;k++)d=Math.min(d,dS(x,z,PZ[k],PZ[(k+1)%PZ.length]))}

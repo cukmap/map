@@ -48,14 +48,13 @@ function iwTick(){requestAnimationFrame(iwTick);if(IW.ib&&(camera.mode!=='walk'|
  let html='';iwNear={};
  if(IW.ib){const L=iwLinks();iwNear.up=L.up;iwNear.down=L.down;const rt=IW.ib.rt;for(const a of rt.att){if(a.fi!==IW.fi)continue;const d=Math.hypot(a.p[0]-IW.x,a.p[1]-IW.z);if(d<2.6&&(!iwNear.exit||d<iwNear.exit.d))iwNear.exit={...a,d}}
   if(L.up)html+=`<button data-k="up">[R] ${IFN(IW.ib.d.floors[L.up.fi].id)}으로 ↑</button>`;if(L.down)html+=`<button data-k="down">[F] ${IFN(IW.ib.d.floors[L.down.fi].id)}으로 ↓</button>`;
-  if(iwNear.exit&&!iwInRun())html+=`<button class="go" data-k="exit">[Space] 밖으로 · ${iwNear.exit.n.nm}</button>`}
- else if(camera.mode==='walk'&&!globalThis.__FLY){const e=iwOutdoorNear();if(e){iwNear.enter=e;html=`<button class="go" data-k="enter">[Space] ${e.ib.d.name.split('(')[0]} 들어가기 · ${IFN(e.a.n.fl)}</button>`}}
+}
+ else if(camera.mode==='walk'&&!globalThis.__FLY){iwOutdoorNear()} // 들어가기는 출입구로 걸어 들어가면 자동(스페이스 안내 없앰, 2026-12-02)
  if(html!==iwAct._h){iwAct._h=html;iwAct.innerHTML=html;iwAct.querySelectorAll('button').forEach(b=>b.onclick=()=>iwDo(b.dataset.k))}iwAct.style.display=html?'flex':'none'}
 function iwDo(k){if(k==='up'||k==='down')iwFloor(k);else if(k==='exit')iwExit();else if(k==='enter')iwEnter()}
 requestAnimationFrame(iwTick);
 addEventListener('keydown',e=>{if(iwBusy()||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();
- if(k===' '&&!iwInRun()&&(iwNear.exit||iwNear.enter)){e.preventDefault();e.stopImmediatePropagation();iwDo(iwNear.exit?'exit':'enter')}
- else if(IW.ib&&k==='r'){e.preventDefault();e.stopImmediatePropagation();iwFloor('up')}else if(IW.ib&&k==='f'){e.preventDefault();e.stopImmediatePropagation();iwFloor('down')}},true);
+ if(IW.ib&&k==='r'){e.preventDefault();e.stopImmediatePropagation();iwFloor('up')}else if(IW.ib&&k==='f'){e.preventDefault();e.stopImmediatePropagation();iwFloor('down')}},true);
 // ---- buttons: floor bar & top "지상 시점"
 function iwButtons(){const old=ibar.querySelector('.iwb');if(old)old.remove();if(!IN.b||iwBusy())return;const b=document.createElement('button');b.className='iwb';
  if(IW.ib){b.textContent='위에서 보기';b.onclick=()=>{const ib=IW.ib,fi=IW.fi;iwStop();if(document.pointerLockElement)document.exitPointerLock();enterIndoor(ib,ib.d.floors[fi].id,true)}}
