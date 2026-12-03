@@ -115,6 +115,8 @@ function wireV10Focus(fn){if($('v10Toggle'))$('v10Toggle').onclick=()=>{showArch
 const C={brick:[.61,.36,.31],cream:[.79,.73,.61],sand:[.72,.69,.58],ivory:[.83,.82,.71],slate:[.47,.54,.59],blue:[.56,.69,.72],neutral:[.65,.70,.64],glass:[.31,.51,.59]};
 const TN=T.nx||33,TM=TN-1-1e-5,H=(x,z)=>{let fx=Math.max(0,Math.min(TM,(x-T.x0)/T.step)),fz=Math.max(0,Math.min(TM,(z-T.z0)/T.step)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*TN+i,a=T.levels;return ((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+TN]*(1-u)+a[k+TN+1]*u)*v)/10-T.base};
 globalThis.__H=H; // 디버그·시험용(지형 높이)
+// 길 위인지(가운데선에서 반폭 안) — 장식(생울타리·담)을 놓을 때 차로 위에 놓이지 않게(2026-12-03)
+globalThis.__onRoadCore=(x,z,margin=0)=>{const HW={service:3.6,pedestrian:2.4,footway:1.2};for(const [t,P] of DATA.roads||[]){const w=(HW[t]||0)+margin;if(w<=0)continue;for(let i=0;i+1<P.length;i++){const p=P[i],q=P[i+1];if(Math.min(p[0],q[0])-w>x||Math.max(p[0],q[0])+w<x||Math.min(p[1],q[1])-w>z||Math.max(p[1],q[1])+w<z)continue;const ex=q[0]-p[0],ez=q[1]-p[1],l=ex*ex+ez*ez;let u=l?((x-p[0])*ex+(z-p[1])*ez)/l:0;u=Math.max(0,Math.min(1,u));if(Math.hypot(x-p[0]-ex*u,z-p[1]-ez*u)<w)return true}}return false};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,lerp=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
 const inside=(x,z,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);

@@ -1,7 +1,9 @@
 // ===== 거리 소품 (2026-11-02 제3자 평가 반영): 가로등·벤치·주차 차량·건물 안내판 — 위치는 경로망·CAD 주차선·출입구 기반 자동 배치 =====
 {const PR=JSON.parse(document.getElementById('props26').textContent),pm=[];
  // 마루광장 앞 진입로·갈림목 길 위(차로 한가운데)에 놓인 가로등·벤치·차·표지는 뺀다(2026-12-02, 정사영상)
- {const off=([x,z])=>globalThis.__onMaruRoad&&__onMaruRoad(x,z,-1)&&__onMaruRoad(x,z);for(const k of ['lamps','benches','cars','signs'])if(PR[k])PR[k]=PR[k].filter(q=>!off(q))}
+ {const off=([x,z])=>globalThis.__onMaruRoad&&__onMaruRoad(x,z,-1)&&__onMaruRoad(x,z);for(const k of ['lamps','benches','cars','signs'])if(PR[k])PR[k]=PR[k].filter(q=>!off(q))
+  // 학교 전체(2026-12-03 사용자: 길 한가운데 벤치): 자동 배치가 차로·보행로 위에 놓은 벤치·가로등·안내판은 빼고, 차는 차로 한가운데(가운데선 2.4 m 안)에 있으면 뺀다
+  const RC=globalThis.__onRoadCore;if(RC){for(const k of ['lamps','benches','signs'])if(PR[k])PR[k]=PR[k].filter(([x,z])=>!RC(x,z,-.5));if(PR.cars)PR.cars=PR.cars.filter(([x,z])=>!RC(x,z,-1.2))}}
  const box=(c,ux,uz,hw,hd,y0,y1,col)=>{const vx=-uz,vz=ux,P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([a,b])=>[c[0]+ux*a+vx*b,c[1]+uz*a+vz*b]);
   quad(pm,[P[0][0],y1,P[0][1]],[P[1][0],y1,P[1][1]],[P[2][0],y1,P[2][1]],[P[3][0],y1,P[3][1]],col);for(let i=0;i<4;i++){const p=P[i],q=P[(i+1)%4];quad(pm,[p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],col.map(x=>x*(i%2?.86:1)))}};
  const pole=[.24,.26,.27],lampC=[1,.93,.72],wood=[.55,.38,.24],iron=[.20,.21,.22];
