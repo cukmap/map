@@ -194,7 +194,7 @@ const okC=c=>c===null||c==='air'||/^#[0-9a-f]{6}$/i.test(c);
 // 발밑: 등고선 땅만이 아니라 계단·옥상·턱·캐노피 같은 실제로 그려진 윗면과 블록 위를 밟는다
 const STEP=.6,REACH=8;
 // 몸: 사람(기본) 또는 고양이(body:'cat' — 눈높이 30cm, 몸이 작아 낮은 틈도 지나가고, 점프가 높고 빠름)
-const BODIES={person:{eye:1.62,rad:.28,hs:[.3,1,1.7],jump:7.7,walk:4.3,run:5.6},cat:{eye:.32,rad:.16,hs:[.1,.28],jump:9.2,walk:4,run:7.2,step:.32}};
+const BODIES={person:{eye:1.62,rad:.28,hs:[.3,1,1.7],jump:7.7,walk:4.3,run:5.6},cat:{eye:.32,rad:.16,hs:[.1,.28],jump:9.2,walk:4,run:7.2,step:.45}};
 let BD=BODIES.person,EYE=BD.eye,RAD=BD.rad;
 let SURF=null;const BKT=4;
 function surfBuild(){SURF=new Map();const objs=[typeof build!=='undefined'?build:null,typeof roofObj!=='undefined'?roofObj:null,typeof extObj!=='undefined'?extObj:null,typeof cadObj!=='undefined'?cadObj:null].filter(o=>o&&o.src);for(const o of globalThis.__SHX||[])if(o&&o.src)objs.push(o);
@@ -245,9 +245,11 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   if(WALK&&!FL.ins&&!FL.fly){FL.stuck=false;const inside=tallStep(FL.x,FL.y,FL.z)||(globalThis.__SOLIDX||[]).some(q=>FL.y>q.y0&&FL.y<q.y1&&(q.ux!=null?Math.abs((FL.x-q.cx)*q.ux+(FL.z-q.cz)*q.uz)<q.hd&&Math.abs(-(FL.x-q.cx)*q.uz+(FL.z-q.cz)*q.ux)<q.hw:FL.x>q.x0&&FL.x<q.x1&&FL.z>q.z0&&FL.z<q.z1));
     if(inside){FL.stuckT=(FL.stuckT||0)+dt;FL.stuck=true;if(FL.stuckT>.4){const up=surfAt(FL.x,FL.z,FL.y+3);if(up>FL.y){FL.y=up;FL.vy=0;FL.cy=null}FL.stuckT=0}}else FL.stuckT=0}
   // 한 번에 10 cm 넘게 움직이지 않게 나눠서(얇은 담·옹벽을 건너뛰지 않게, 2026-12-03)
-  const nsub=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.1));for(let sub=0;sub<nsub;sub++)for(const [ax,az] of [[mx/nsub,0],[0,mz/nsub]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
+  FL.mx0=FL.x;FL.mz0=FL.z;const nsub=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.1));for(let sub=0;sub<nsub;sub++)for(const [ax,az] of [[mx/nsub,0],[0,mz/nsub]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
     if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:(BD.step||STEP)));if(g>FL.y&&FL.ground)ny=g}
     if(!blocked(nx,ny,nz)){FL.x=nx;FL.z=nz;FL.y=ny}}
+  // 자동 뛰어오르기(2026-12-03 사용자: 자꾸 낀다): 걸으려는데 앞이 턱·담·벤치처럼 점프로 넘을 수 있는 높이에 막혀 거의 못 움직이면 저절로 점프
+  if(WALK&&!FL.fly&&FL.ground&&ml&&!FL.ins){const moved=Math.hypot(FL.x-FL.mx0,FL.z-FL.mz0);if(moved<sp*dt*.3){FL.blk=(FL.blk||0)+dt;if(FL.blk>.12&&SURF){const hx=FL.x+mx/ml*.35,hz=FL.z+mz/ml*.35,top=Math.max(surfAt(hx,hz,FL.y+2.2),lowTop(hx,hz,FL.y+2.2))-FL.y,jh=BD.jump*BD.jump/50*.9;if(top>(BD.step||STEP)&&top<jh){FL.vy=BD.jump;FL.blk=0}}}else FL.blk=0}
   const g=surfAt(FL.x,FL.z,FL.y+.05);
   if(FL.fly){const v=L?((held[' ']?1:0)-(held.shift?1:0)):0;const ny=FL.y+v*8*dt;if(!blocked(FL.x,Math.max(ny,g),FL.z))FL.y=Math.max(ny,g);if(FL.y<=g+.001&&held.shift)FL.fly=false;FL.vy=0;FL.ground=FL.y<=g+.001}
   else{if(FL.y>g+.001||FL.vy>0){FL.vy-=25*dt;const ny=FL.y+FL.vy*dt;if(FL.vy>0&&blocked(FL.x,ny,FL.z))FL.vy=0;else FL.y=ny;if(FL.y<=g){FL.y=g;FL.vy=0}}else{FL.y=g;FL.vy=0}FL.ground=FL.y<=g+.001}
