@@ -241,7 +241,8 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   const L=locked()||FL.active,f=L?((held.w?1:0)-(held.s?1:0)):0,sd=L?((held.d?1:0)-(held.a?1:0)):0,run=FL.sprint||(WALK?held.shift:held.control),sp=FL.fly?(run?21:10.9):(run?BD.run:BD.walk);
   const fx=Math.sin(FL.yaw),fz=-Math.cos(FL.yaw),rx=Math.cos(FL.yaw),rz=Math.sin(FL.yaw);let mx=(fx*f+rx*sd),mz=(fz*f+rz*sd);const ml=Math.hypot(mx,mz);if(ml){mx=mx/ml*sp*dt;mz=mz/ml*sp*dt}
   // 옆으로: 막히면 그 축만 멈춤. 걷는 중엔 STEP 높이까지는 올라섬(계단)
-  for(const [ax,az] of [[mx,0],[0,mz]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
+  // 한 번에 10 cm 넘게 움직이지 않게 나눠서(얇은 담·옹벽을 건너뛰지 않게, 2026-12-03)
+  const nsub=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.1));for(let sub=0;sub<nsub;sub++)for(const [ax,az] of [[mx/nsub,0],[0,mz/nsub]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
     if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:(BD.step||STEP)));if(g>FL.y&&FL.ground)ny=g}
     if(!blocked(nx,ny,nz)){FL.x=nx;FL.z=nz;FL.y=ny}}
   const g=surfAt(FL.x,FL.z,FL.y+.05);
@@ -363,7 +364,7 @@ function voxelFly(o){o=o||{};if(o.unlock&&FL){FL.active=false;for(const k in hel
   if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
   if(FL&&o.slots)FL.slots=o.slots.map(s=>s.stamp?{stamp:s.stamp.filter(q=>Array.isArray(q)&&q.length>=4&&okC(q[3])).slice(0,4000),name:s.name}:{color:okC(s.color)?s.color:'#c0392b'});
   if(FL&&isFinite(+o.slot))FL.slot=Math.max(0,Math.min(FL.slots.length-1,+o.slot|0));
-  if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);if(blocked(FL.x,FL.y,FL.z))FL.y=surfAt(FL.x,FL.z,FL.y+3); /* 계단·턱 아래로 떨어지지 않게 그 위로 */FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
+  if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);for(const up of [3,8,20])if(blocked(FL.x,FL.y,FL.z))FL.y=surfAt(FL.x,FL.z,FL.y+up); /* 계단·턱 아래로 떨어지지 않게 그 위로 */FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
   return FL?{on:true,view:TP?'third':'first',x:FL.x,y:FL.y,z:FL.z,slot:FL.slot,flying:FL.fly,locked:locked()}:{on:false}}
 
 function voxelApply(cells){let n=0;for(const q of cells||[]){if(!Array.isArray(q)||!okC(q[3]))continue;const [i,j,k]=q.map(v=>v|0);if(setCell(i,j,k,q[3]))n++}return {count:VOX.size,applied:n}}

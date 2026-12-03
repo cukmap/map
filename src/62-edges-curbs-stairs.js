@@ -37,7 +37,9 @@ let extObj=null,steepObj=null;
  // 옹벽·석축: NGII(높이 속성) 상단선과 CAD 옹벽선 → 지면 위 낮은 벽(상단 표시)
  const wallc=[.64,.62,.58],wallT=[.76,.75,.72];
  // 옹벽·석축·낮은 담: 같은 방식(매끈한 선, 이음매 없는 띠). 위에 조금 넓은 갓돌
- for(const wl of EXT.walls){const g0=wl.g;if(dup(g0))continue;const up=wl.h>0?Math.min(.9,.35+wl.h*.12):.10,hw=wl.h>0?.15:.07;
+ for(const wl of EXT.walls){const g0=wl.g;if(dup(g0))continue;
+  // 낮은 화단 턱(높이 0)이 차로·보행로를 가로지르는 조각은 뺀다(2026-12-03: 길 위에 턱이 걸쳐 보임) — 양 끝이 모두 길 위인 선분만
+  if(!(wl.h>0)&&typeof __onRoad==='function'){const keep=[];let cur=[];for(let k=0;k<g0.length;k++){const p=g0[k],q=g0[k+1];cur.push(p);if(q&&__onRoad(p[0],p[1])&&__onRoad(q[0],q[1])&&__onRoad((p[0]+q[0])/2,(p[1]+q[1])/2)){if(cur.length>1)keep.push(cur);cur=[]}}if(cur.length>1)keep.push(cur);if(keep.length!==1||keep[0].length!==g0.length){for(const g of keep){const P=smoothLine(g);if(P.length<2)continue;const hs=smoothH(P,H);sweep(P,hs,[[.07,-1.2],[.07,.05],[.1,.05],[.1,.1],[-.1,.1],[-.1,.05],[-.07,.05],[-.07,-1.2]],[wallc,wallT,wallT,wallT,wallT,wallT,wallc])}continue}}const up=wl.h>0?Math.min(.9,.35+wl.h*.12):.10,hw=wl.h>0?.15:.07;
   for(const g of pieces(g0)){const P=smoothLine(g);if(P.length<2)continue;const hs=smoothH(P,H);
    sweep(P,hs,[[hw,-1.2],[hw,up-.05],[hw+.03,up-.05],[hw+.03,up],[-hw-.03,up],[-hw-.03,up-.05],[-hw,up-.05],[-hw,-1.2]],[wallc,wallT,wallT,wallT,wallT,wallT,wallc])}}
  extObj=upload(m)}

@@ -21,8 +21,8 @@
 // ===== 길 정비 1차(사용자 2026-12-02: 등고선을 그대로 따르면 길이 울퉁불퉁 — 실제 길은 토목 공사로 고르게 만들었을 것) =====
 // 차로(service)·보행로(pedestrian) 가운데선을 2 m 간격으로 따라가며 높이를 재고, 앞뒤 약 ±16 m로 부드럽게 한 '길 단면 높이'를 만든다.
 // 길 폭 안(차로 반폭 3.5 m, 보행로 2.5 m + 격자 여유 1 m)은 그 높이로 평평하게(가로 기울기 없음), 바깥 6 m에서 원래 땅으로 이어 붙인다.
-// 계단(steps)·오솔길(footway)·건물 안은 손대지 않는다. 장소별 손질(마루광장·성당 광장 등)은 이 다음에 그대로 적용된다.
-{const a=T.levels,N=T.nx||161,st=T.step,base=T.base,HALF={service:3.5,pedestrian:2.5},BL=6;
+// 계단(steps)·건물 안은 손대지 않는다(오솔길 footway는 2차에서 폭 1.3 m로 포함). 장소별 손질(마루광장·성당 광장 등)은 이 다음에 그대로 적용된다.
+{const a=T.levels,N=T.nx||161,st=T.step,base=T.base,HALF={service:3.5,pedestrian:2.5,footway:1.3},BL=6; // 2차(2026-12-03): 좁은 골목·보행로(footway)도
  const bil=(x,z)=>{const fx=Math.max(0,Math.min(N-1.001,(x-T.x0)/st)),fz=Math.max(0,Math.min(N-1.001,(z-T.z0)/st)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*N+i;return ((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+N]*(1-u)+a[k+N+1]*u)*v)/10-base};
  const polys=B.filter(b=>b.poly&&b.poly.length>2).map(b=>b.poly);
  const inP=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const p=P[i],q=P[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
