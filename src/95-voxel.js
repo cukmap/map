@@ -217,8 +217,8 @@ function onSurf(x,y,z){const g=surfAt(x,z,y+.02);return y<=g+.02&&y>g-.35}
 function lowTop(x,z,yMax){let h=-1e9;const L=SURF.get(Math.floor(x/BKT)+','+Math.floor(z/BKT));if(L)for(const T of L){if(!T[9])continue;const d=(T[5]-T[8])*(T[0]-T[6])+(T[6]-T[3])*(T[2]-T[8]);if(!d)continue;const a=((T[5]-T[8])*(x-T[6])+(T[6]-T[3])*(z-T[8]))/d,b=((T[8]-T[2])*(x-T[6])+(T[0]-T[6])*(z-T[8]))/d,c=1-a-b;if(a<-1e-4||b<-1e-4||c<-1e-4)continue;const y=a*T[1]+b*T[4]+c*T[7];if(y<=yMax+.002&&y>h)h=y}return h}
 // 몸 높이 안의 높은 윗면(모든 것) 또는 2.2 m 안의 담·옹벽·계단·벤치 같은 낮은 구조물 윗면(건물 지붕·다리는 빼고) — 저절로 올라설 수 있는 높이보다 높으면 벽
 function tallStep(x,y,z){if(!SURF||FL.fly)return false;const st=y+(BD.step||STEP)+.03,top=y+(BD===BODIES.cat?.42:1.75);if(surfAt(x,z,top)>st)return true;return lowTop(x,z,y+2.2)>st}
-function blocked(x,y,z){if(WALK&&FL){const r=inBlocked(x,y,z);if(r!==undefined)return r;if(!FL.ins&&tallStep(x,y,z))return true}for(const [dx,dz] of [[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]]){const px=x+dx,pz=z+dz;
-    const gg=G(px,pz),gi=Math.floor(gg[0]/S),gk=Math.floor(gg[1]/S);for(const hy of BD.hs){const py=y+hy;if(eff(gi,Math.floor(py/S),gk)!=null)return true;const BW=globalThis.__BW;if(BW){if(BW.solid(px,py,pz))return true}else if(WALK&&solidW(px,py,pz))return true;if(WALK)for(const q of globalThis.__SOLIDX||[]){if(py<=q.y0||py>=q.y1)continue;if(q.ux!=null){const dx=px-q.cx,dz=pz-q.cz;if(Math.abs(dx*q.ux+dz*q.uz)<q.hd&&Math.abs(-dx*q.uz+dz*q.ux)<q.hw)return true}else if(px>q.x0&&px<q.x1&&pz>q.z0&&pz<q.z1)return true}}}return false}
+function blocked(x,y,z){if(WALK&&FL){const r=inBlocked(x,y,z);if(r!==undefined)return r;if(!FL.ins&&!FL.stuck)for(const [ox,oz] of [[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]])if(tallStep(x+ox,y,z+oz))return true}for(const [dx,dz] of [[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]]){const px=x+dx,pz=z+dz;
+    const gg=G(px,pz),gi=Math.floor(gg[0]/S),gk=Math.floor(gg[1]/S);for(const hy of BD.hs){const py=y+hy;if(eff(gi,Math.floor(py/S),gk)!=null)return true;const BW=globalThis.__BW;if(BW){if(BW.solid(px,py,pz))return true}else if(WALK&&solidW(px,py,pz))return true;if(WALK&&!(FL&&FL.stuck))for(const q of globalThis.__SOLIDX||[]){if(py<=q.y0||py>=q.y1)continue;if(q.ux!=null){const dx=px-q.cx,dz=pz-q.cz;if(Math.abs(dx*q.ux+dz*q.uz)<q.hd&&Math.abs(-dx*q.uz+dz*q.ux)<q.hw)return true}else if(px>q.x0&&px<q.x1&&pz>q.z0&&pz<q.z1)return true}}}return false}
 let FL=null,WALK=false;const held={};
 function slotItem(){return FL&&FL.slots[FL.slot]||{color:'#c0392b'}}
 function center(){const r=canvas.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
@@ -241,6 +241,9 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   const L=locked()||FL.active,f=L?((held.w?1:0)-(held.s?1:0)):0,sd=L?((held.d?1:0)-(held.a?1:0)):0,run=FL.sprint||(WALK?held.shift:held.control),sp=FL.fly?(run?21:10.9):(run?BD.run:BD.walk);
   const fx=Math.sin(FL.yaw),fz=-Math.cos(FL.yaw),rx=Math.cos(FL.yaw),rz=Math.sin(FL.yaw);let mx=(fx*f+rx*sd),mz=(fz*f+rz*sd);const ml=Math.hypot(mx,mz);if(ml){mx=mx/ml*sp*dt;mz=mz/ml*sp*dt}
   // 옆으로: 막히면 그 축만 멈춤. 걷는 중엔 STEP 높이까지는 올라섬(계단)
+  // 끼임 풀기(2026-12-03): 이미 차·수풀·계단 같은 구조물 안에 들어가 있으면 그 구조물은 무시하고 빠져나가게 하고, 0.4초 넘게 끼어 있으면 그 위로 올려 준다
+  if(WALK&&!FL.ins&&!FL.fly){FL.stuck=false;const inside=tallStep(FL.x,FL.y,FL.z)||(globalThis.__SOLIDX||[]).some(q=>FL.y>q.y0&&FL.y<q.y1&&(q.ux!=null?Math.abs((FL.x-q.cx)*q.ux+(FL.z-q.cz)*q.uz)<q.hd&&Math.abs(-(FL.x-q.cx)*q.uz+(FL.z-q.cz)*q.ux)<q.hw:FL.x>q.x0&&FL.x<q.x1&&FL.z>q.z0&&FL.z<q.z1));
+    if(inside){FL.stuckT=(FL.stuckT||0)+dt;FL.stuck=true;if(FL.stuckT>.4){const up=surfAt(FL.x,FL.z,FL.y+3);if(up>FL.y){FL.y=up;FL.vy=0;FL.cy=null}FL.stuckT=0}}else FL.stuckT=0}
   // 한 번에 10 cm 넘게 움직이지 않게 나눠서(얇은 담·옹벽을 건너뛰지 않게, 2026-12-03)
   const nsub=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.1));for(let sub=0;sub<nsub;sub++)for(const [ax,az] of [[mx/nsub,0],[0,mz/nsub]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
     if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:(BD.step||STEP)));if(g>FL.y&&FL.ground)ny=g}
