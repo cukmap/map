@@ -238,7 +238,7 @@ function setOutline(c,rgb){const K=c?c.join()+rgb.join():'';if(K===outKey)return
 const locked=()=>document.pointerLockElement===canvas||!!globalThis.__FLYTEST; // __FLYTEST: 자동 시험용
 let lastSpace=0,hold=null,holdT=0;
 function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL.t=now;requestAnimationFrame(step);
-  const L=locked()||FL.active,f=L?((held.w?1:0)-(held.s?1:0)):0,sd=L?((held.d?1:0)-(held.a?1:0)):0,run=FL.sprint||(WALK?held.shift:held.control),sp=FL.fly?(run?21:10.9):(run?BD.run:BD.walk);
+  const L=locked()||FL.active,J=L&&FL.joy?FL.joy:[0,0],f=L?((held.w?1:0)-(held.s?1:0))+J[1]:0,sd=L?((held.d?1:0)-(held.a?1:0))+J[0]:0,run=FL.sprint||FL.touchRun||(WALK?held.shift:held.control)||Math.hypot(J[0],J[1])>.95,sp=FL.fly?(run?21:10.9):(run?BD.run:BD.walk);
   const fx=Math.sin(FL.yaw),fz=-Math.cos(FL.yaw),rx=Math.cos(FL.yaw),rz=Math.sin(FL.yaw);let mx=(fx*f+rx*sd),mz=(fz*f+rz*sd);const ml=Math.hypot(mx,mz);if(ml){mx=mx/ml*sp*dt;mz=mz/ml*sp*dt}
   // 옆으로: 막히면 그 축만 멈춤. 걷는 중엔 STEP 높이까지는 올라섬(계단)
   // 끼임 풀기(2026-12-03): 이미 차·수풀·계단 같은 구조물 안에 들어가 있으면 그 구조물은 무시하고 빠져나가게 하고, 0.4초 넘게 끼어 있으면 그 위로 올려 준다
@@ -274,7 +274,7 @@ addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=e.k
 addEventListener('keyup',e=>{if(!FL)return;const ku=e.key.toLowerCase();held[ku]=false;if(ku==='w')FL.sprint=false;if(locked()){e.stopImmediatePropagation()}},true);
 addEventListener('blur',()=>{for(const k in held)held[k]=false;if(FL)FL.sprint=false});
 for(const t of ['pointerdown','pointerup','pointermove','click','dblclick'])canvas.addEventListener(t,e=>{if(!FL)return;e.stopImmediatePropagation();e.preventDefault();
-  if(t==='pointerdown'){try{window.focus()}catch(_){}if(!locked()&&!FL.active){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}return}if(WALK)return;if(e.button===0){doBreak();hold='break';holdT=performance.now()}else if(e.button===2){doPlace();hold='place';holdT=performance.now()}else if(e.button===1)doPick()}
+  if(t==='pointerdown'){try{window.focus()}catch(_){}if(!locked()&&(!FL.active||e.pointerType==='mouse')&&e.pointerType!=='touch'&&e.pointerType!=='pen'){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}return}if(WALK)return;if(e.button===0){doBreak();hold='break';holdT=performance.now()}else if(e.button===2){doPlace();hold='place';holdT=performance.now()}else if(e.button===1)doPick()}
   if(t==='pointerup')hold=null},true);
 // 화면을 누르면 '들어가 있음'. 마우스 잠금이 막혀도 키보드로 움직이고, 마우스는 끌어서 둘러볼 수 있게
 canvas.addEventListener('pointerdown',()=>{if(FL&&!FL.active){FL.active=true;post({event:'fly',locked:true})}},true);
@@ -356,6 +356,23 @@ function inUpdate(){inBuild();if(!GDOORS)return;const I=FL.ins;
   if(inHint._t!==txt){inHint._t=txt;inHint.textContent=txt;inHint.style.display=txt?'block':'none'}}
 function inLinks(){const I=FL.ins,ib=I.ib,rt=ib.rt,out={};for(const x of ib.d.xlinks||[])for(const [fa,na,fb,nb] of [[x.fa,x.na,x.fb,x.nb],[x.fb,x.nb,x.fa,x.na]]){if(fa!==I.fi)continue;const p=rt.NP[rt.OFF[fa]+na],d=Math.hypot(p[0]-FL.x,p[1]-FL.z);if(d>2.6)continue;const k=fb>fa?1:-1;if(!out[k]||d<out[k].d)out[k]={d,fi:fb,p:rt.NP[rt.OFF[fb]+nb],id:ib.d.floors[fb].id}}return out}
 function inFloor(dir){const L=inLinks()[dir];if(!L)return;const I=FL.ins,fp=typeof iwFix==='function'?iwFix(I.ib,L.fi,L.p):L.p;I.fi=L.fi;I.y=I.ib.rt.floors[L.fi].y;FL.x=fp[0];FL.z=fp[1];FL.y=I.y;FL.vy=0;FL.cy=null;post({event:'fly',inside:I.b.name,floor:L.id})}
+// ---- 터치(패드·폰, 2026-12-04): 화면을 누르지 않아도 바로 걷기 시작. 왼쪽 아래 조이스틱으로 걷고(끝까지 밀면 달리기), 화면 끌어서 둘러보기, 오른쪽 아래 점프·시점·멈춤
+let TUI=null;const isTouch=()=>matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+function touchUI(on){if(!on){if(TUI){TUI.remove();TUI=null}return}if(TUI||!isTouch())return;
+  TUI=document.createElement('div');TUI.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:50;font-family:system-ui,sans-serif';
+  TUI.innerHTML='<div data-j style="position:absolute;left:22px;bottom:54px;width:132px;height:132px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff88;pointer-events:auto;touch-action:none"><div data-k style="position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005"></div></div>'+
+   '<div style="position:absolute;right:20px;bottom:54px;display:flex;flex-direction:column;gap:12px;align-items:flex-end">'+
+   ['<button data-b="jump" style="width:78px;height:78px;font-size:15px">점프</button>','<button data-b="view" style="width:58px;height:58px;font-size:13px">시점</button>','<button data-b="menu" style="width:58px;height:58px;font-size:16px">Ⅱ</button>'].join('')+'</div>';
+  for(const b of TUI.querySelectorAll('button')){b.style.cssText+=';border-radius:50%;border:2px solid #ffffffaa;background:#0f1a14b3;color:#fff;font-weight:800;pointer-events:auto;touch-action:none'}
+  document.body.appendChild(TUI);
+  const J=TUI.querySelector('[data-j]'),Kn=TUI.querySelector('[data-k]');let jid=null;
+  const jmove=e=>{const r=J.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/56,dy=(e.clientY-cy)/56;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}if(FL)FL.joy=[dx,-dy];Kn.style.left=(41+dx*44)+'px';Kn.style.top=(41+dy*44)+'px'};
+  J.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jid=e.pointerId;try{J.setPointerCapture(jid)}catch(_){}if(FL&&!FL.active){FL.active=true;post({event:'fly',locked:true})}jmove(e)});
+  J.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.preventDefault();jmove(e)});
+  const jend=e=>{if(e.pointerId!==jid)return;jid=null;if(FL)FL.joy=null;Kn.style.left='41px';Kn.style.top='41px'};J.addEventListener('pointerup',jend);J.addEventListener('pointercancel',jend);
+  TUI.querySelector('[data-b=jump]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(FL&&!FL.fly&&FL.ground)FL.vy=BD.jump});
+  TUI.querySelector('[data-b=view]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(FL&&BD===BODIES.cat){TP=!TP;post({event:'fly',view:TP?'third':'first'})}});
+  TUI.querySelector('[data-b=menu]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(FL){FL.active=false;FL.joy=null;post({event:'fly',locked:false})}})}
 const STAMPS=new Map();
 function voxelStamp(o){o=o||{};const id=String(o.id||'s'+STAMPS.size);voxelUnstamp(id);const x=+o.x,z=+o.z;if(!isFinite(x)||!isFinite(z))throw new Error('위치(x, z)를 알려 주세요.');
   const y=isFinite(+o.y)?+o.y:surfAt(x,z,H(x,z)+(+o.above||3)),g=G(x,z),i0=Math.floor(g[0]/S),j0=Math.floor((y+.001)/S),k0=Math.floor(g[1]/S),put=[];
@@ -363,10 +380,11 @@ function voxelStamp(o){o=o||{};const id=String(o.id||'s'+STAMPS.size);voxelUnsta
   const r=(o.rot|0)&3;for(const q of o.cells||[]){if(!Array.isArray(q)||!okC(q[3])||q[3]==='air'||!q[3])continue;let a=q[0]|0,c=q[2]|0;for(let t=0;t<r;t++){const tmp=a;a=-c;c=tmp}const cell=[i0+a,j0+(q[1]|0),k0+c];if(VOX.has(key(...cell)))continue;setCell(cell[0],cell[1],cell[2],q[3]);put.push(cell)}
   STAMPS.set(id,put);return {id,count:put.length,y}}
 function voxelUnstamp(id){const put=STAMPS.get(String(id));if(!put)return false;for(const c of put)setCell(c[0],c[1],c[2],null);STAMPS.delete(String(id));return true}
-function voxelFly(o){o=o||{};if(o.unlock&&FL){FL.active=false;for(const k in held)held[k]=false;if(locked())document.exitPointerLock();return {on:true,locked:false}}
-  if(o.on===false){if(FL){FL=null;chrome(false);globalThis.__FLY=null;if(locked())document.exitPointerLock();setOutline(null);const ob=document.getElementById('orbitBtn');if(ob)ob.click()}return {on:false}}
+function voxelFly(o){o=o||{};if(o.activate&&FL){try{window.focus()}catch(_){}FL.active=true;post({event:'fly',locked:true});return {on:true,locked:true}}
+  if(o.unlock&&FL){FL.active=false;for(const k in held)held[k]=false;if(locked())document.exitPointerLock();return {on:true,locked:false}}
+  if(o.on===false){if(FL){touchUI(false);FL=null;chrome(false);globalThis.__FLY=null;if(locked())document.exitPointerLock();setOutline(null);const ob=document.getElementById('orbitBtn');if(ob)ob.click()}return {on:false}}
   if(o.view)TP=o.view==='third'&&(BD===BODIES.cat||o.body==='cat');
-  if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
+  if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;FL.active=true;setTimeout(()=>post({event:'fly',locked:true}),0);touchUI(true);if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
   if(FL&&o.slots)FL.slots=o.slots.map(s=>s.stamp?{stamp:s.stamp.filter(q=>Array.isArray(q)&&q.length>=4&&okC(q[3])).slice(0,4000),name:s.name}:{color:okC(s.color)?s.color:'#c0392b'});
   if(FL&&isFinite(+o.slot))FL.slot=Math.max(0,Math.min(FL.slots.length-1,+o.slot|0));
   if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);for(const up of [3,8,20])if(blocked(FL.x,FL.y,FL.z))FL.y=surfAt(FL.x,FL.z,FL.y+up); /* 계단·턱 아래로 떨어지지 않게 그 위로 */FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
