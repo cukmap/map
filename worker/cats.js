@@ -117,7 +117,8 @@ async function addRun(req, env, now) {
   await ensure(env.DB);
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM ct_runs WHERE day = ? AND uid = ?').bind(day, uid).first();
   if (n && n.n >= R.RUNS_PER_DAY) return err('오늘은 충분히 했어요. 내일 새 판으로 만나요!', 429);
-  const ms = Math.round((seen.size ? last : R.ROUND_S) * 1000);
+  // 플레이 시간: 10개를 다 먹으면 그때 끝, 아니면 3분을 다 쓴 것으로(먹은 개수 → 플레이 시간 짧은 순)
+  const ms = Math.round((seen.size === spots.size ? last : R.ROUND_S) * 1000);
   const small = path.map(p => p.map(v => Math.round(v * 10) / 10));
   await env.DB.prepare('INSERT INTO ct_runs (day, uid, name, dept, score, ms, at, path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(day, uid, name, dept, seen.size, ms, now, JSON.stringify(small)).run();
   return board(req, env, new URL('http://x/?day=' + day), now);
