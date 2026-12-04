@@ -20,14 +20,19 @@ const hint=document.createElement('div');hint.id='fwHint';hint.textContent='잠�
 const menu=document.createElement('div');menu.id='fwMenu';menu.innerHTML=`<div class="b"><h2>🐾 자유 탐방</h2><p>고양이가 되어 성심교정을 시간 제한 없이 걸어 다녀요.</p>
 <button class="go" data-k="resume">▶ 계속 걷기</button><button class="alt" data-k="out">3D 지도로 나가기</button>
 <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>R / F</b><span>건물 안 계단에서 위층 / 아래층</span><b>Esc</b><span>이 메뉴</span></div></div>`;
+// 터치 화면: 키보드 안내 대신 터치 안내
+if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window){tag.textContent='🐾 자유 탐방 · Ⅱ 메뉴';menu.querySelector('.keys').innerHTML='<b>조이스틱</b><span>왼쪽 아래 — 걷기, 끝까지 밀면 달리기</span><b>화면 끌기</b><span>둘러보기 (걸으면서 같이 돼요)</span><b>점프</b><span>고양이라 높이 뛰어요</span><b>시점</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Ⅱ</b><span>이 메뉴</span>'}
+st.textContent+='@media (max-width:700px){#fwTag{left:10px;font-size:12.5px;padding:7px 10px}#fwMenu .b{padding:16px}}';
 document.body.append(tag,hint,menu);
 let on=false,menuOn=false;
 const show=m=>{menuOn=m;menu.style.display=m?'flex':'none'};
-function start(){if(on)return;on=true;try{K().voxelFly({on:true,walk:true,body:'cat',view:'third',x:298,z:89,yaw:-1.62})}catch(e){console.warn(e);on=false;return}tag.style.display='block';show(false)}
-function stop(){if(!on)return;on=false;show(false);tag.style.display='none';hint.style.display='none';try{K().voxelFly({on:false})}catch(e){}}
+// 걷는 동안 아래 출처 줄을 짧게(휴대폰에서 조이스틱을 가리지 않게)
+let credSave=null;const cred=o=>{const c=document.getElementById('cukcredit');if(!c)return;if(o&&credSave==null){credSave=c.innerHTML;c.textContent='자료: 국토지리정보원, © OpenStreetMap contributors'}else if(!o&&credSave!=null){c.innerHTML=credSave;credSave=null}};
+function start(){if(on)return;on=true;cred(true);try{K().voxelFly({on:true,walk:true,body:'cat',view:'third',x:298,z:89,yaw:-1.62})}catch(e){console.warn(e);on=false;return}tag.style.display='block';show(false)}
+function stop(){if(!on)return;on=false;cred(false);show(false);tag.style.display='none';hint.style.display='none';try{K().voxelFly({on:false})}catch(e){}}
 menu.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='resume'){show(false);try{K().voxelFly({activate:true})}catch(_){}}else if(k==='out')stop()});
 // 잠금 상태 따라 안내·메뉴(마우스를 풀면 메뉴)
-let wasLocked=false;setInterval(()=>{if(!on)return;let s;try{s=K().voxelFly({})}catch(e){return}if(!s||!s.on){on=false;tag.style.display='none';hint.style.display='none';show(false);return}
+let wasLocked=false;setInterval(()=>{if(!on)return;let s;try{s=K().voxelFly({})}catch(e){return}if(!s||!s.on){on=false;cred(false);tag.style.display='none';hint.style.display='none';show(false);return}
  if(wasLocked&&!s.locked&&!menuOn)show(true);wasLocked=s.locked;hint.style.display=(!s.locked&&!menuOn)?'block':'none'},150);
 // 「지상 시점」 버튼: 다른 스크립트가 바꿔 둔 동작보다 나중에 덮어씀
 setTimeout(()=>{const wb=document.getElementById('walkBtn');if(!wb)return;wb.textContent=wb.textContent.includes('지상')?wb.textContent:wb.textContent;wb.title='고양이가 되어 걸어 다니기(자유 탐방)';wb.onclick=e=>{e&&e.preventDefault&&e.preventDefault();start()}},1500);
