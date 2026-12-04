@@ -290,7 +290,7 @@ function spawn(o){let x=+o.x,z=+o.z,b=null;if(!(isFinite(x)&&isFinite(z))){b=CUK
   let fx=x,fz=z;search:for(let r=b?16:0;r<160;r+=b?2:1)for(let a=0;a<16;a++){const px=x+Math.cos(a*.3927)*r,pz=z+Math.sin(a*.3927)*r;if(open(px,pz)){fx=px;fz=pz;break search}}
   const yaw=b?Math.atan2(b.cx-fx,-(b.cz-fz)):0;return [fx,fz,yaw]}
 // 1인칭일 땐 지도 화면의 버튼·작은 지도·속도 막대를 숨긴다(건물 이름표만 남김)
-let HID=[];const cst=document.createElement('style');cst.textContent='body.cukfly #wspd,body.cukfly #mode,body.cukfly #intro{display:none!important}';document.head.appendChild(cst);
+let HID=[];const cst=document.createElement('style');cst.textContent='body.cukfly #wspd,body.cukfly #mode,body.cukfly #intro,body.cukfly #vjoy{display:none!important}' /* #vjoy: 예전 지상 시점의 터치 조이스틱(겹쳐 보였음) */;document.head.appendChild(cst);
 function chrome(hide){document.body.classList.toggle('cukfly',hide);if(hide){HID=[];for(const el of document.body.querySelectorAll('*')){if(el===canvas||el.contains(canvas)||el.closest('#pins,#kpins,#cukcredit')||HID.some(h=>h[0].contains(el)))continue;const cs=getComputedStyle(el);if((cs.position==='absolute'||cs.position==='fixed')&&cs.display!=='none'){HID.push([el,el.style.display]);el.style.display='none'}}}else{for(const [el,d] of HID)el.style.display=d;HID=[]}}
 // ---- 3인칭(고양이 몸): 뒤에서 따라가는 카메라 + 블록 치삼이(걷기·달리기·점프 동작). V로 1인칭과 바꿈
 let TP=false,catObj=null;
@@ -356,23 +356,42 @@ function inUpdate(){inBuild();if(!GDOORS)return;const I=FL.ins;
   if(inHint._t!==txt){inHint._t=txt;inHint.textContent=txt;inHint.style.display=txt?'block':'none'}}
 function inLinks(){const I=FL.ins,ib=I.ib,rt=ib.rt,out={};for(const x of ib.d.xlinks||[])for(const [fa,na,fb,nb] of [[x.fa,x.na,x.fb,x.nb],[x.fb,x.nb,x.fa,x.na]]){if(fa!==I.fi)continue;const p=rt.NP[rt.OFF[fa]+na],d=Math.hypot(p[0]-FL.x,p[1]-FL.z);if(d>2.6)continue;const k=fb>fa?1:-1;if(!out[k]||d<out[k].d)out[k]={d,fi:fb,p:rt.NP[rt.OFF[fb]+nb],id:ib.d.floors[fb].id}}return out}
 function inFloor(dir){const L=inLinks()[dir];if(!L)return;const I=FL.ins,fp=typeof iwFix==='function'?iwFix(I.ib,L.fi,L.p):L.p;I.fi=L.fi;I.y=I.ib.rt.floors[L.fi].y;FL.x=fp[0];FL.z=fp[1];FL.y=I.y;FL.vy=0;FL.cy=null;post({event:'fly',inside:I.b.name,floor:L.id})}
-// ---- 터치(패드·폰, 2026-12-04): 화면을 누르지 않아도 바로 걷기 시작. 왼쪽 아래 조이스틱으로 걷고(끝까지 밀면 달리기), 화면 끌어서 둘러보기, 오른쪽 아래 점프·시점·멈춤
+// ---- 터치(패드·폰, 2026-12-04, 12-05 다듬음): 화면을 누르지 않아도 바로 걷기.
+// 화면 왼쪽 절반 아무 데나 누르면 그 자리에 조이스틱이 생겨 걷고(끝까지 밀면 달리기), 오른쪽 절반을 끌면 둘러보기 — 두 손가락을 동시에 쓸 수 있다.
+// 오른쪽 아래: 점프·시점·멈춤(Ⅱ) 버튼
 let TUI=null;const isTouch=()=>matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 function touchUI(on){if(!on){if(TUI){TUI.remove();TUI=null}return}if(TUI||!isTouch())return;
-  TUI=document.createElement('div');TUI.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:50;font-family:system-ui,sans-serif';
-  TUI.innerHTML='<div data-j style="position:absolute;left:22px;bottom:54px;width:132px;height:132px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff88;pointer-events:auto;touch-action:none"><div data-k style="position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005"></div></div>'+
-   '<div style="position:absolute;right:20px;bottom:54px;display:flex;flex-direction:column;gap:12px;align-items:flex-end">'+
-   ['<button data-b="jump" style="width:78px;height:78px;font-size:15px">점프</button>','<button data-b="view" style="width:58px;height:58px;font-size:13px">시점</button>','<button data-b="menu" style="width:58px;height:58px;font-size:16px">Ⅱ</button>'].join('')+'</div>';
-  for(const b of TUI.querySelectorAll('button')){b.style.cssText+=';border-radius:50%;border:2px solid #ffffffaa;background:#0f1a14b3;color:#fff;font-weight:800;pointer-events:auto;touch-action:none'}
+  TUI=document.createElement('div');TUI.style.cssText='position:fixed;inset:0;z-index:50;font-family:system-ui,sans-serif;pointer-events:none';
+  TUI.innerHTML='<div data-l style="position:absolute;left:0;top:0;bottom:0;width:45%;pointer-events:auto;touch-action:none"></div>'+
+   '<div data-r style="position:absolute;right:0;top:0;bottom:0;width:55%;pointer-events:auto;touch-action:none"></div>'+
+   '<div data-base style="position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);pointer-events:none;opacity:.55;transition:opacity .15s">'+
+   '<div data-k style="position:absolute;left:44px;top:44px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.35)"></div></div>'+
+   '<div data-tip style="position:absolute;left:24px;bottom:200px;color:#fff;font-size:12.5px;font-weight:700;text-shadow:0 1px 3px #000a;pointer-events:none">왼쪽을 눌러 걷고 · 오른쪽을 끌어 둘러보기</div>'+
+   '<div style="position:absolute;right:22px;bottom:40px;display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:none">'+
+   ['<button data-b="menu" style="width:52px;height:52px;font-size:15px">Ⅱ</button>','<button data-b="view" style="width:56px;height:56px;font-size:12.5px">시점</button>','<button data-b="jump" style="width:84px;height:84px;font-size:16px">점프</button>'].join('')+'</div>';
+  for(const b of TUI.querySelectorAll('button'))b.style.cssText+=';border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(15,26,20,.62);color:#fff;font-weight:800;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent';
   document.body.appendChild(TUI);
-  const J=TUI.querySelector('[data-j]'),Kn=TUI.querySelector('[data-k]');let jid=null;
-  const jmove=e=>{const r=J.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/56,dy=(e.clientY-cy)/56;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}if(FL)FL.joy=[dx,-dy];Kn.style.left=(41+dx*44)+'px';Kn.style.top=(41+dy*44)+'px'};
-  J.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jid=e.pointerId;try{J.setPointerCapture(jid)}catch(_){}if(FL&&!FL.active){FL.active=true;post({event:'fly',locked:true})}jmove(e)});
-  J.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.preventDefault();jmove(e)});
-  const jend=e=>{if(e.pointerId!==jid)return;jid=null;if(FL)FL.joy=null;Kn.style.left='41px';Kn.style.top='41px'};J.addEventListener('pointerup',jend);J.addEventListener('pointercancel',jend);
-  TUI.querySelector('[data-b=jump]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(FL&&!FL.fly&&FL.ground)FL.vy=BD.jump});
-  TUI.querySelector('[data-b=view]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(FL&&BD===BODIES.cat){TP=!TP;post({event:'fly',view:TP?'third':'first'})}});
-  TUI.querySelector('[data-b=menu]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(FL){FL.active=false;FL.joy=null;post({event:'fly',locked:false})}})}
+  const Lz=TUI.querySelector('[data-l]'),Rz=TUI.querySelector('[data-r]'),base=TUI.querySelector('[data-base]'),Kn=TUI.querySelector('[data-k]'),tip=TUI.querySelector('[data-tip]');
+  const wake=()=>{if(FL&&!FL.active){FL.active=true;post({event:'fly',locked:true})}};
+  // 걷기: 누른 자리를 중심으로
+  let jid=null,c0=null;const place=(x,y)=>{base.style.left=x+'px';base.style.top=y+'px';base.style.bottom='auto'};
+  const home=()=>{place(110,innerHeight-120);base.style.opacity='.55';Kn.style.left='44px';Kn.style.top='44px'};home();addEventListener('resize',()=>{if(jid===null)home()});
+  Lz.addEventListener('pointerdown',e=>{if(jid!==null)return;e.preventDefault();jid=e.pointerId;try{Lz.setPointerCapture(jid)}catch(_){}c0=[e.clientX,e.clientY];place(c0[0],c0[1]);base.style.opacity='1';tip.style.display='none';wake()});
+  Lz.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.preventDefault();let dx=(e.clientX-c0[0])/58,dy=(e.clientY-c0[1])/58;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;
+     // 손가락이 많이 벗어나면 조이스틱이 따라옴
+     if(l>1.35){c0=[e.clientX-dx*58,e.clientY-dy*58];place(c0[0],c0[1])}}
+    if(FL)FL.joy=[dx,-dy];Kn.style.left=(44+dx*46)+'px';Kn.style.top=(44+dy*46)+'px'});
+  const jend=e=>{if(e.pointerId!==jid)return;jid=null;if(FL)FL.joy=null;home()};Lz.addEventListener('pointerup',jend);Lz.addEventListener('pointercancel',jend);
+  // 둘러보기: 손가락마다 따로(걷는 손가락과 동시에)
+  const looks=new Map();
+  Rz.addEventListener('pointerdown',e=>{e.preventDefault();try{Rz.setPointerCapture(e.pointerId)}catch(_){}looks.set(e.pointerId,[e.clientX,e.clientY]);tip.style.display='none';wake()});
+  Rz.addEventListener('pointermove',e=>{const q=looks.get(e.pointerId);if(!q||!FL)return;e.preventDefault();const sx=e.clientX-q[0],sy=e.clientY-q[1];looks.set(e.pointerId,[e.clientX,e.clientY]);
+    const k=.0065;FL.yaw+=sx*k;FL.pitch=Math.max(TP?-1.2:-1.55,Math.min(TP?.45:1.55,FL.pitch-sy*k))});
+  const lend=e=>looks.delete(e.pointerId);Rz.addEventListener('pointerup',lend);Rz.addEventListener('pointercancel',lend);
+  const btn=(k,f)=>TUI.querySelector('[data-b='+k+']').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});
+  btn('jump',()=>{wake();if(FL&&!FL.fly&&FL.ground)FL.vy=BD.jump});
+  btn('view',()=>{if(FL&&BD===BODIES.cat){TP=!TP;post({event:'fly',view:TP?'third':'first'})}});
+  btn('menu',()=>{if(FL){FL.active=false;FL.joy=null;post({event:'fly',locked:false})}})}
 const STAMPS=new Map();
 function voxelStamp(o){o=o||{};const id=String(o.id||'s'+STAMPS.size);voxelUnstamp(id);const x=+o.x,z=+o.z;if(!isFinite(x)||!isFinite(z))throw new Error('위치(x, z)를 알려 주세요.');
   const y=isFinite(+o.y)?+o.y:surfAt(x,z,H(x,z)+(+o.above||3)),g=G(x,z),i0=Math.floor(g[0]/S),j0=Math.floor((y+.001)/S),k0=Math.floor(g[1]/S),put=[];
