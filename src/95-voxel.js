@@ -4,7 +4,7 @@
 // 명령: voxelMode({tool:'add'|'remove'|'paint'|'stamp'|null, color, size, stamp:[[di,dj,dk,'#hex'],…]}),
 //       voxelApply([[i,j,k,'#hex'|null],…]), voxelReset([[i,j,k,'#hex'],…]), voxelInfo()
 // 이벤트: 'voxel' {cells:[[i,j,k,c|null]], before:[[i,j,k,c|null]]} — 사람이 직접 바꾼 것만. 받은 쪽이 서버에 올린다.
-if(globalThis.CUK_MODE==='embed'){(()=>{
+if(globalThis.CUK_MODE!=='edit'){(()=>{ /* 2026-12-04: 본 지도(cukmap.com)의 지상 시점도 이 걷기를 씀(97-free-walk.js) */
 const S=.25,CH=32,MAX=250000;
 const VOX=new Map(),CHUNK=new Map(),DIRTY=new Set(),MESH=new Map();
 const key=(i,j,k)=>i+','+j+','+k,ck=(i,j,k)=>Math.floor(i/CH)+','+Math.floor(j/CH)+','+Math.floor(k/CH);
@@ -375,6 +375,6 @@ function voxelFly(o){o=o||{};if(o.unlock&&FL){FL.active=false;for(const k in hel
 function voxelApply(cells){let n=0;for(const q of cells||[]){if(!Array.isArray(q)||!okC(q[3]))continue;const [i,j,k]=q.map(v=>v|0);if(setCell(i,j,k,q[3]))n++}return {count:VOX.size,applied:n}}
 function voxelReset(cells){for(const C of CHUNK.keys())DIRTY.add(C);VOX.clear();CHUNK.clear();return voxelApply(cells)}
 function voxelInfo(){return {count:VOX.size,size:S,max:MAX}}
-Object.assign(globalThis.__KIT||{},{voxelMode,voxelApply,voxelReset,voxelInfo,voxelFly,voxelStamp,voxelUnstamp});
+Object.assign(globalThis.__KIT=globalThis.__KIT||{},{voxelMode,voxelApply,voxelReset,voxelInfo,voxelFly,voxelStamp,voxelUnstamp});
 globalThis.__VOXDBG={tallStep,solidW:(x,y,z)=>solidW(x,y,z),surfAt,blocked,get FL(){return FL},get GDOORS(){return GDOORS},aim,doPlace,doBreak,eff,bcell,VSKIP,MESH,BQ:()=>BQ.length-BQh,findB:n=>CUKPICK.findB(n),TH,srcMB:()=>{const o={};for(const [n,v] of [['ter',typeof ter!=='undefined'?ter:null],['build',typeof build!=='undefined'?build:null],['forest',typeof forest!=='undefined'?forest:null],['roofObj',typeof roofObj!=='undefined'?roofObj:null],['extObj',typeof extObj!=='undefined'?extObj:null],['cadObj',typeof cadObj!=='undefined'?cadObj:null],['contour',typeof contour!=='undefined'?contour:null]])o[n]=v&&v.src?Math.round(v.src.length*8/1e5)/10:0;return o},stats:()=>{bvAll();const o={};for(const b of B)for(const e of b._bents||[])o[e.t]=(o[e.t]||0)+1;return o}};
 })()}
