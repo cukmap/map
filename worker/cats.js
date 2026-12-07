@@ -88,7 +88,7 @@ async function board(req, env, url, now) {
   });
 }
 
-// 한 판 올리기 { day, name, dept, got:[{id, t(초)}] }
+// 한 판 올리기 { day, name, dept, got:[{id, t(초)}], path:[[x, z], …](1초마다) }
 async function addRun(req, env, now) {
   const uid = await uidOf(req, env); if (!uid) return err('브라우저 구분 값이 없어요.', 401);
   let b; try { b = await req.json(); } catch { return err('형식이 맞지 않아요.'); }
@@ -104,7 +104,9 @@ async function addRun(req, env, now) {
   await ensure(env.DB);
   // 플레이 시간: 오늘의 츄르를 다 먹으면 그때 끝, 아니면 3분을 다 쓴 것으로(먹은 개수 → 플레이 시간 짧은 순)
   const ms = Math.round((seen.size === spots.size ? last : R.ROUND_S) * 1000);
-  await env.DB.prepare('INSERT INTO ct_runs (day, uid, name, dept, score, ms, at, path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(day, uid, name, dept, seen.size, ms, now, '').run(); // path 칸은 예전 표와 맞추려고 남겨 두고 비워 둠
+  // 지나간 길: 검사하지 않고 그대로 저장(발표 자료·동선 보기용). 1초마다 [x, z], 길이만 제한
+  const path = Array.isArray(b.path) ? b.path.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)).slice(0, 400).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) : [];
+  await env.DB.prepare('INSERT INTO ct_runs (day, uid, name, dept, score, ms, at, path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(day, uid, name, dept, seen.size, ms, now, JSON.stringify(path)).run();
   return board(req, env, new URL('http://x/?day=' + day), now);
 }
 
