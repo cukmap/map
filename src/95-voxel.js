@@ -202,13 +202,16 @@ let SURF=null;const BKT=4;
 // 세로로 선 면을 20 cm 칸에 [아래, 위] 높이 구간으로 적어 두고, 몸 높이와 겹치면 벽으로 친다.
 const VC=.2;let VW=null,TRUNK=null;const vkey=(i,k)=>(i+20000)*65536+(k+20000);
 function vwAdd(x,z,lo,hi){const K=vkey(Math.floor(x/VC),Math.floor(z/VC));const a=VW.get(K);if(!a){VW.set(K,[lo,hi]);return}for(let i=0;i<a.length;i+=2)if(lo<=a[i+1]+.05&&hi>=a[i]-.05){if(lo<a[i])a[i]=lo;if(hi>a[i+1])a[i+1]=hi;return}a.push(lo,hi)}
-function vwTri(a,t){const X=[a[t],a[t+11],a[t+22]],Y=[a[t+1],a[t+12],a[t+23]],Z=[a[t+2],a[t+13],a[t+24]];let best=0,ux=0,uz=0;
-  for(const [i,j] of [[0,1],[1,2],[2,0]]){const dx=X[j]-X[i],dz=Z[j]-Z[i],h=Math.hypot(dx,dz);if(h>best){best=h;ux=dx/h;uz=dz/h}}
-  if(best<.02){vwAdd(X[0],Z[0],Math.min(...Y),Math.max(...Y));return}
-  const S0=X.map((x,i)=>x*ux+Z[i]*uz),smin=Math.min(...S0),smax=Math.max(...S0);
-  for(let s=smin;s<=smax+.04;s+=.08){const ss=Math.min(s,smax);let lo=1e9,hi=-1e9;const pts=[];
-    for(const [i,j] of [[0,1],[1,2],[2,0]]){if(S0[i]===S0[j]||(S0[i]-ss)*(S0[j]-ss)>0)continue;const u=(ss-S0[i])/(S0[j]-S0[i]),y=Y[i]+(Y[j]-Y[i])*u;if(y<lo)lo=y;if(y>hi)hi=y;pts.push(X[i]+(X[j]-X[i])*u,Z[i]+(Z[j]-Z[i])*u)}
-    if(hi-lo<.04)continue;for(let k=0;k<pts.length;k+=2)vwAdd(pts[k],pts[k+1],lo,hi)}}
+// 2026-12-07: 걷기 시작할 때 멈칫하는 시간의 절반이 여기였음 → 배열을 만들지 않고, 15 cm 간격(칸 20 cm보다 촘촘)으로
+function vwTri(a,t){const x0=a[t],y0=a[t+1],z0=a[t+2],x1=a[t+11],y1=a[t+12],z1=a[t+13],x2=a[t+22],y2=a[t+23],z2=a[t+24];
+  let ux=x1-x0,uz=z1-z0,h=ux*ux+uz*uz,e=x2-x1,f=z2-z1,g=e*e+f*f;if(g>h){ux=e;uz=f;h=g}e=x0-x2;f=z0-z2;g=e*e+f*f;if(g>h){ux=e;uz=f;h=g}
+  if(h<4e-4){vwAdd(x0,z0,Math.min(y0,y1,y2),Math.max(y0,y1,y2));return}
+  h=Math.sqrt(h);ux/=h;uz/=h;const s0=x0*ux+z0*uz,s1=x1*ux+z1*uz,s2=x2*ux+z2*uz,smin=Math.min(s0,s1,s2),smax=Math.max(s0,s1,s2);
+  for(let s=smin;;s+=.15){const ss=s<smax?s:smax;let lo=1e9,hi=-1e9,px=0,pz=0,n=0,u,y;
+    if(s0!==s1&&(s0-ss)*(s1-ss)<=0){u=(ss-s0)/(s1-s0);y=y0+(y1-y0)*u;if(y<lo)lo=y;if(y>hi)hi=y;px+=x0+(x1-x0)*u;pz+=z0+(z1-z0)*u;n++}
+    if(s1!==s2&&(s1-ss)*(s2-ss)<=0){u=(ss-s1)/(s2-s1);y=y1+(y2-y1)*u;if(y<lo)lo=y;if(y>hi)hi=y;px+=x1+(x2-x1)*u;pz+=z1+(z2-z1)*u;n++}
+    if(s2!==s0&&(s2-ss)*(s0-ss)<=0){u=(ss-s2)/(s0-s2);y=y2+(y0-y2)*u;if(y<lo)lo=y;if(y>hi)hi=y;px+=x2+(x0-x2)*u;pz+=z2+(z0-z2)*u;n++}
+    if(n&&hi-lo>=.04)vwAdd(px/n,pz/n,lo,hi);if(ss>=smax)break}} /* 끝점은 꼭 포함 */
 // 나무 기둥만 따로 떼어 둠(나무 모양 자료는 8초 뒤 메모리에서 지우므로)
 function trunkTris(){if(TRUNK)return TRUNK;TRUNK=[];const f=typeof forest!=='undefined'?forest:null,a=f&&f.src;if(!a)return TRUNK;for(let t=0;t+32<a.length;t+=33)if(Math.abs(a[t+6]-.36)<.01&&Math.abs(a[t+7]-.30)<.01&&Math.abs(a[t+8]-.24)<.01)for(let k=0;k<33;k++)TRUNK.push(a[t+k]);return TRUNK}
 // st: 저절로 올라설 수 있는 높이, top: 몸 꼭대기 — 벽 윗끝이 st보다 높고 아랫끝이 top보다 낮으면 막힘(고양이는 몸이 낮아 st>top일 수 있음)
