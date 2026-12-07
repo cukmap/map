@@ -161,7 +161,7 @@ def build():
         page = re.sub(r'<script>', '<script type="text/plain" class="cukrun">', page)
         page = page.replace('</body>', BOOT.replace('@@URL@@', json.dumps(cfg.get('indoorUrl') or '')) + '</body>')
         page = page.replace('<body>', '<body>' + LOADER, 1)
-        for f in ('_headers',):
+        for f in ('_headers', 'og.jpg'):  # og.jpg: 카톡·SNS에 주소를 붙였을 때 뜨는 미리보기 그림
             if os.path.exists(J('site', f)): shutil.copy(J('site', f), J('dist', f))
     open(J('dist', 'index.html'), 'w', encoding='utf-8').write(page)
     print('dist/index.html', round(len(page) / 1e6, 2), 'MB', '(배포용)' if PUBLIC else '(오프라인 사본: 실내 포함)')
