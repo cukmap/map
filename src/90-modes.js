@@ -11,7 +11,8 @@ const st=document.createElement('style');st.textContent=`
 .navlink:hover{background:#edf4ed}.navlink.hot{background:#e8552e;border-color:#e8552e;color:#fff}.navlink.hot:hover{background:#d24a25}
 .tools .compass{position:static;align-self:flex-end;margin-top:4px;box-shadow:0 3px 12px #1c442018;border:1px solid #d7e2db}
 #wspd{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:none;gap:4px;align-items:center;background:#ffffffee;border:1px solid #d7e2db;border-radius:12px;padding:5px 6px;box-shadow:0 4px 16px #1c442022;z-index:8;font-size:11px;color:#55705c}#wspd.on{display:flex}#wspd b{padding:0 4px}#wspd button{font-size:11px;padding:6px 9px}
-@media(max-width:800px){.navlink{padding:8px;font-size:10px}}`;document.head.appendChild(st);
+@media(max-width:800px){.navlink{padding:8px;font-size:10px}}
+.navlink{white-space:nowrap}`;document.head.appendChild(st);
 const tools=document.querySelector('.tools');
 const grp=(label,ids)=>{const g=document.createElement('div');g.className='toolgrp';const b=document.createElement('button');b.textContent=label;const pop=document.createElement('div');pop.className='toolpop';
  for(const id of ids){const x=$(id);if(x)pop.appendChild(x)}

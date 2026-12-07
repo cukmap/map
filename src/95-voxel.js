@@ -270,7 +270,7 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
     if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:(BD.step||STEP)));if(g>FL.y&&FL.ground)ny=g}
     if(!blocked(nx,ny,nz)){FL.x=nx;FL.z=nz;FL.y=ny}}
   // 자동 뛰어오르기(2026-12-03 사용자: 자꾸 낀다): 걸으려는데 앞이 턱·담·벤치처럼 점프로 넘을 수 있는 높이에 막혀 거의 못 움직이면 저절로 점프
-  if(WALK&&!FL.fly&&FL.ground&&ml&&!FL.ins){const moved=Math.hypot(FL.x-FL.mx0,FL.z-FL.mz0);if(moved<sp*dt*.3){FL.blk=(FL.blk||0)+dt;if(FL.blk>.12&&SURF){const hx=FL.x+mx/ml*.35,hz=FL.z+mz/ml*.35,top=Math.max(surfAt(hx,hz,FL.y+2.2),lowTop(hx,hz,FL.y+2.2))-FL.y,jh=BD.jump*BD.jump/50*.9;if(top>(BD.step||STEP)&&top<jh){FL.vy=BD.jump;FL.blk=0}}}else FL.blk=0}
+  if(WALK&&!FL.fly&&FL.ground&&ml&&!FL.ins){const moved=Math.hypot(FL.x-FL.mx0,FL.z-FL.mz0);if(moved<sp*dt*.3){FL.blk=(FL.blk||0)+dt;if(FL.blk>.12&&SURF){/* 2026-12-07: 0.35 m 앞 한 점만 보면 둥근 수풀처럼 옆면이 먼저 닿는 것은 윗면을 못 찾아 못 넘었다 → 0.3~1 m 앞 여러 점의 가장 높은 윗면 */let top=-1e9;for(const d of [.3,.45,.6,.75,.9,1.05]){const hx=FL.x+mx/ml*d,hz=FL.z+mz/ml*d;top=Math.max(top,surfAt(hx,hz,FL.y+2.2),lowTop(hx,hz,FL.y+2.2))}top-=FL.y;const jh=BD.jump*BD.jump/50*.9;if(top>(BD.step||STEP)&&top<jh){FL.vy=BD.jump;FL.blk=0}}}else FL.blk=0}
   const g=surfAt(FL.x,FL.z,FL.y+.05);
   if(FL.fly){const v=L?((held[' ']?1:0)-(held.shift?1:0)):0;const ny=FL.y+v*8*dt;if(!blocked(FL.x,Math.max(ny,g),FL.z))FL.y=Math.max(ny,g);if(FL.y<=g+.001&&held.shift)FL.fly=false;FL.vy=0;FL.ground=FL.y<=g+.001}
   else{if(FL.y>g+.001||FL.vy>0){FL.vy-=25*dt;const ny=FL.y+FL.vy*dt;if(FL.vy>0&&blocked(FL.x,ny,FL.z))FL.vy=0;else FL.y=ny;if(FL.y<=g){FL.y=g;FL.vy=0}}else{FL.y=g;FL.vy=0}FL.ground=FL.y<=g+.001}
