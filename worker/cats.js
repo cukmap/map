@@ -12,7 +12,8 @@ const R = {
   NEAR: 2.6,           // 이만큼(m) 다가가면 먹음
   MIN_GAP: 30,         // 츄르끼리 최소 거리(m)
   PATH_DT: 0.5,        // 길은 0.5초마다 한 점 [x, y, z]
-  MAX_SPEED: 14,       // 두 점 사이 이보다 빠르면(m/s) 기록 거절(달리기 7, 점프·내리막 여유)
+  MAX_SPEED: 11,       // 4초 동안 평균 이보다 빠르면(m/s) 기록 거절(달리기 7.2, 끼임 풀기·점프 여유)
+  JUMP_SPEED: 40,      // 0.5초 한 칸에 이보다 빠르면 순간이동으로 보고 거절(화면이 잠깐 버벅인 것은 통과)
   RUNS_PER_DAY: 40,    // 한 사람이 하루에 올릴 수 있는 판 수
   TOP: 20,
   START: [298, 89]    // 시작 자리(정문 앞). 이 근처 40m 안엔 츄르를 두지 않음
@@ -100,7 +101,13 @@ async function addRun(req, env, now) {
   const dept = clean(b.dept, 20);
   const path = Array.isArray(b.path) ? b.path : [];
   if (path.length < 2 || path.length > R.ROUND_S / R.PATH_DT + 4 || !path.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) return err('지나간 길이 이상해요.');
-  for (let i = 1; i < path.length; i++) if (Math.hypot(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2]) / R.PATH_DT > R.MAX_SPEED) return err('너무 빨라요. 기록을 받을 수 없어요.');
+  // 속도 검사(2026-12-07 고침): 0.5초 한 칸만 보면 휴대폰이 잠깐 버벅여 위치 소식이 늦게 오는 순간(한 칸에 1초 넘게 움직인 만큼이 몰림)도 걸려서
+  // 정상 기록을 거절할 수 있었다 → 한 칸은 순간이동만 막을 만큼 넉넉히(R.JUMP_SPEED), 4초 묶음 평균으로 실제 빠르기(R.MAX_SPEED)를 본다
+  const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), W = Math.round(4 / R.PATH_DT);
+  for (let i = 1; i < path.length; i++) {
+    if (hd(path[i], path[i - 1]) / R.PATH_DT > R.JUMP_SPEED) return err('너무 빨라요. 기록을 받을 수 없어요.');
+    if (i >= W) { let d = 0; for (let k = i - W + 1; k <= i; k++) d += hd(path[k], path[k - 1]); if (d / (W * R.PATH_DT) > R.MAX_SPEED) return err('너무 빨라요. 기록을 받을 수 없어요.'); }
+  }
   const spots = new Map(daySpots(day).map(s => [s.id, s]));
   const got = Array.isArray(b.got) ? b.got : []; const seen = new Set(); let last = 0;
   for (const g of got) {

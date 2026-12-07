@@ -32,8 +32,9 @@ async function buildIndoor(ib){if(ib.rt)return ib.rt;const d=ib.d,[X0,Z0,X1,Z1]=
     pushTri(sm,[t[0][0],y-.35,t[0][1]],[t[1][0],y-.35,t[1][1]],[t[2][0],y-.35,t[2][1]],[.80,.78,.74])}
    for(let i=0;i<s.length;i++){const p=s[i],q=s[(i+1)%s.length];quad(sm,[p[0],y-.36,p[1]],[q[0],y-.36,q[1]],[q[0],y-.01,q[1]],[p[0],y-.01,p[1]],[.78,.76,.71])}}
   const tex=gl.createTexture(),im=new Image();im.onload=()=>{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fo.texReady=true};im.src=f.tex;
-  const fo={id:f.id,y,wall:upload(wm),slab:upload(sm),top:upload(tm),tex,texReady:false,labels:f.labels};floors.push(fo)}
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fo.texReady=true};
+  // 2026-12-07: 도면 그림은 그 층을 실제로 그릴 때 처음 불러옴(전에는 처음 열 때 모든 건물·모든 층 도면 약 30장을 한꺼번에 받아 GPU 메모리를 크게 차지)
+  let texAsked=false;const fo={id:f.id,y,wall:upload(wm),slab:upload(sm),top:upload(tm),tex,texReady:false,labels:f.labels,loadTex:()=>{if(!texAsked){texAsked=true;im.src=f.tex}}};floors.push(fo)}
  const FG=d.fine,PM=await Promise.all(d.floors.map(f=>inflateB64(f.pmask)));const OFF=[];let NNi=0;for(const f of d.floors){OFF.push(NNi);NNi+=f.graph.nodes.length}
  const NP=new Array(NNi),ADJ=Array.from({length:NNi},()=>[]);
  d.floors.forEach((f,fi)=>{f.graph.nodes.forEach((p,i)=>NP[OFF[fi]+i]=p);for(const [a,c,L,pl] of f.graph.edges){ADJ[OFF[fi]+a].push([OFF[fi]+c,L,pl,fi]);ADJ[OFF[fi]+c].push([OFF[fi]+a,L,pl,fi])}});
@@ -55,7 +56,7 @@ function ipath(ib,D,s,t){const rt=ib.rt;if(!isFinite(D.g[t]))return null;const s
  return {runs,len:D.g[t]}}
 // ---------------- render
 function renderIndoor(){if(!IN.b||!IN.b.rt)return;const rt=IN.b.rt;
- rt.floors.forEach((f,i)=>{if(i>IN.cur){if(globalThis.__INW&&i===IN.cur+1)renderObj(f.slab,camera.mvp,0);return}renderObj(f.slab,camera.mvp,0);if(f.texReady){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,f.tex);renderObj(f.top,camera.mvp,2)}renderObj(f.wall,camera.mvp,0);globalThis.__IWD&&globalThis.__IWD(f,i,rt)});
+ rt.floors.forEach((f,i)=>{if(i>IN.cur){if(globalThis.__INW&&i===IN.cur+1)renderObj(f.slab,camera.mvp,0);return}renderObj(f.slab,camera.mvp,0);if(f.texReady){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,f.tex);renderObj(f.top,camera.mvp,2)}else f.loadTex&&f.loadTex();renderObj(f.wall,camera.mvp,0);globalThis.__IWD&&globalThis.__IWD(f,i,rt)});
  if(IN.robj){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-6);IN.robj.forEach(o=>{if(o.fi==null||o.fi<=IN.cur)renderObj(o.obj,camera.mvp,0)});gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendColor(0,0,0,.38);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);IN.robj.forEach(o=>renderObj(o.obj,camera.mvp,0));gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}}
 // ---------------- labels & floor bar

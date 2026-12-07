@@ -124,7 +124,7 @@ const hide=()=>{const o=L('cukload');if(o&&!o.dataset.out){o.dataset.out=1;o.sty
 const imgs=['groundTexture','matidTexture'].map(L).filter(Boolean),imgsReady=()=>imgs.every(i=>i.complete&&i.naturalWidth);
 let ran=false;const run=()=>{if(ran)return;ran=true;msg('지도를 그리는 중이에요…');bar(92);setTimeout(()=>{for(const t of document.querySelectorAll('script.cukrun')){const s=document.createElement('script');s.textContent=t.textContent;document.body.appendChild(s)}
  const t0=Date.now();(function wait(){if(imgsReady()||Date.now()-t0>8000){bar(100);requestAnimationFrame(()=>requestAnimationFrame(hide))}else{msg('지면 사진을 받는 중이에요…');setTimeout(wait,150)}})()},30)};
-const url=@@URL@@;if(!url){run();return}const ac=new AbortController(),skip=L('cukloadskip');
+const url=new URLSearchParams(location.search).get('indoor')==='0'?'':@@URL@@;if(!url){run();return} /* ?indoor=0: 실내가 필요 없는 곳(츄르 게임 등)은 실내 묶음(약 2.7MB)을 받지 않음 */const ac=new AbortController(),skip=L('cukloadskip');
 const st=setTimeout(()=>{if(skip){skip.style.display='block';skip.onclick=()=>{ac.abort();run()}}},6000),hard=setTimeout(()=>ac.abort(),90000);
 msg('실내 정보를 받는 중이에요…');bar(15);
 fetch(url,{signal:ac.signal}).then(async r=>{if(!r.ok)return null;const tot=+r.headers.get('x-cuk-size')||0,rd=r.body.getReader(),parts=[];let n=0;

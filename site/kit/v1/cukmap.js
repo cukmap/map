@@ -24,6 +24,7 @@
     if (opt.floor) q.set('floor', opt.floor);
     if (opt.ui === false) q.set('ui', '0');
     if (opt.select === false) q.set('select', '0');
+    if (opt.indoor === false) q.set('indoor', '0'); // 실내를 쓰지 않으면 실내 묶음을 받지 않아 빨리 열림
     // src: 고정판(내려받아 직접 올린 embed 파일)을 쓰고 싶을 때 그 주소
     var src = (opt.src || BASE + '/embed/') + (q.toString() ? '?' + q : '');
     var frame = document.createElement('iframe');
