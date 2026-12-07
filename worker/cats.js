@@ -2,14 +2,13 @@
 // 메인 Worker(index.js)가 /api/cats/* 를 이리로 넘긴다. 표는 첫 요청 때 만든다.
 //
 // 하루에 한 판(오늘의 판): 츄르 자리는 아래 SPOTS 중에서 날짜(한국 시각)로 정해져 모두 같다.
-// 한 판 = 제한 시간(R.ROUND_S) 안에 츄르를 최대한 많이. 같은 개수면 마지막 츄르를 먼저 먹은 사람이 앞.
+// 한 판 = 제한 시간(R.ROUND_S) 안에 츄르를 최대한 많이. 같은 개수면 플레이 시간이 짧은 사람이 앞(다 먹으면 그 시각, 아니면 3분).
 // 기록에는 지나간 길(path)이 붙어 온다. 서버는 그 길로 ① 너무 빠르지 않은지 ② 먹었다는 츄르 자리를 실제로 지나갔는지 확인한다.
-// 오늘 1등의 길은 다른 사람 화면에 「고스트 고양이」로 나온다.
 // 사람 구분: canvas와 같은 방식(브라우저가 만든 무작위 값 x-cats-id 의 해시). 가입 없음.
 
 const R = {
   ROUND_S: 180,        // 한 판 3분
-  PER_DAY: 10,         // 오늘의 츄르 개수
+  PER_DAY: 5,          // 오늘의 츄르 개수(2026-12-07: 10 → 5. 10개는 3분 안에 다 먹기가 사실상 불가능해 가볍게 하기 어려움)
   NEAR: 2.6,           // 이만큼(m) 다가가면 먹음
   MIN_GAP: 30,         // 츄르끼리 최소 거리(m)
   PATH_DT: 0.5,        // 길은 0.5초마다 한 점 [x, y, z]
@@ -83,14 +82,12 @@ async function board(req, env, url, now) {
   const best = (await env.DB.prepare(`SELECT id, uid, name, dept, score, ms FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY uid ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day = ? AND score > 0) WHERE rn = 1 ORDER BY score DESC, ms ASC, id ASC`).bind(day).all()).results;
   const me = await uidOf(req, env);
   const depts = new Map(); for (const r of best) { if (!r.dept) continue; const d = depts.get(r.dept) || { dept: r.dept, total: 0, people: 0 }; d.total += r.score; d.people++; depts.set(r.dept, d); }
-  let ghost = null; if (best[0]) { const g = await env.DB.prepare('SELECT name, score, ms, path FROM ct_runs WHERE id = ?').bind(best[0].id).first(); ghost = { name: g.name, score: g.score, ms: g.ms, path: JSON.parse(g.path) }; }
   const myRank = me ? best.findIndex(r => r.uid === me) : -1;
   return json({
     day, players: best.length,
     top: best.slice(0, R.TOP).map((r, i) => ({ rank: i + 1, name: r.name, dept: r.dept, score: r.score, ms: r.ms, me: r.uid === me })),
     me: myRank >= 0 ? { rank: myRank + 1, score: best[myRank].score, ms: best[myRank].ms } : null,
-    depts: [...depts.values()].sort((a, b) => b.total - a.total || b.people - a.people).slice(0, 10),
-    ghost
+    depts: [...depts.values()].sort((a, b) => b.total - a.total || b.people - a.people).slice(0, 10)
   });
 }
 
