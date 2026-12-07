@@ -76,19 +76,27 @@ async function todayInfo(now) {
 // 오늘 랭킹: 사람마다 가장 좋은 판 하나(츄르를 하나 이상 먹은 판만). 학과별 합계(사람마다 가장 좋은 점수의 합)
 async function board(req, env, url, now) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : today(now);
-  const best = (await env.DB.prepare(`SELECT id, uid, name, dept, score, ms FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY uid ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day = ? AND score > 0) WHERE rn = 1 ORDER BY score DESC, ms ASC, id ASC`).bind(day).all()).results;
+  const best = (await env.DB.prepare(`SELECT id, uid, name, dept, score, ms, length(path) > 20 AS hp FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY uid ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day = ? AND score > 0) WHERE rn = 1 ORDER BY score DESC, ms ASC, id ASC`).bind(day).all()).results;
   const me = await uidOf(req, env);
   const depts = new Map(); for (const r of best) { if (!r.dept) continue; const d = depts.get(r.dept) || { dept: r.dept, total: 0, people: 0 }; d.total += r.score; d.people++; depts.set(r.dept, d); }
   const myRank = me ? best.findIndex(r => r.uid === me) : -1;
   return json({
     day, players: best.length,
-    top: best.slice(0, R.TOP).map((r, i) => ({ rank: i + 1, name: r.name, dept: r.dept, score: r.score, ms: r.ms, me: r.uid === me })),
+    top: best.slice(0, R.TOP).map((r, i) => ({ rank: i + 1, id: r.hp ? r.id : null, name: r.name, dept: r.dept, score: r.score, ms: r.ms, me: r.uid === me })),
     me: myRank >= 0 ? { rank: myRank + 1, score: best[myRank].score, ms: best[myRank].ms } : null,
     depts: [...depts.values()].sort((a, b) => b.total - a.total || b.people - a.people).slice(0, 10)
   });
 }
 
 // 한 판 올리기 { day, name, dept, got:[{id, t(초)}], path:[[x, z], …](1초마다) }
+// 랭킹에서 이름을 누르면 그 판의 지나간 길 보기(2026-12-07) — 그날의 츄르 자리도 같이
+async function runPath(url, env) {
+  const id = +url.searchParams.get('id'); if (!Number.isInteger(id) || id < 1) return err('기록 번호가 맞지 않아요.');
+  await ensure(env.DB);
+  const r = await env.DB.prepare('SELECT day, name, dept, score, ms, path FROM ct_runs WHERE id = ?').bind(id).first(); if (!r) return err('기록을 찾지 못했어요.', 404);
+  let path = []; try { path = JSON.parse(r.path || '[]'); } catch (_) {}
+  return json({ day: r.day, name: r.name, dept: r.dept, score: r.score, ms: r.ms, path, spots: daySpots(r.day).map(s => ({ id: s.id, name: s.name, x: s.at[0], z: s.at[1] })) });
+}
 async function addRun(req, env, now) {
   const uid = await uidOf(req, env); if (!uid) return err('브라우저 구분 값이 없어요.', 401);
   let b; try { b = await req.json(); } catch { return err('형식이 맞지 않아요.'); }
@@ -119,6 +127,7 @@ export async function catsApi(request, env, p) {
     if (p === '/api/cats/today' && request.method === 'GET') r = await todayInfo(now);
     else if (p === '/api/cats/board' && request.method === 'GET') { await ensure(env.DB); r = await board(request, env, url, now); }
     else if (p === '/api/cats/run' && request.method === 'POST') r = await addRun(request, env, now);
+    else if (p === '/api/cats/path' && request.method === 'GET') r = await runPath(url, env);
     else r = err('없는 주소예요.', 404);
   } catch (e) { r = err('서버에서 문제가 생겼어요.', 500); console.error(e); }
   for (const [k, v] of Object.entries(h)) r.headers.set(k, v);

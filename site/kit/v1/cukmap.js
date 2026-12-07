@@ -54,6 +54,9 @@
       addPin: function (p) { return call('addPin', p); },
       removePin: function (id) { return call('removePin', id); },
       clearPins: function () { return call('clearPins'); },
+      /** 선 그리기: {id, points:[[x,z],…], color:'#e8552e', width} — 땅을 따라 띠로, 건물 위에 보이게 */
+      line: function (o) { return call('line', o); },
+      clearLine: function (id) { return call('clearLine', id); },
       selectPin: function (id) { return call('selectPin', id); },
       /** 보기 바꾸기: '3d' | '2d' | 'walk' */
       setView: function (v) { return call('setView', v); },

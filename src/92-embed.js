@@ -53,7 +53,14 @@ function walkAt(o){o=o||{};let x=+o.x,z=+o.z;if(o.building&&!(isFinite(x)&&isFin
  if(globalThis.__P2ON||camera.mode!=='walk')$('walkBtn').click();
  camera.mode='walk';camera.pos=[x,H(x,z)+1.8,z];if(isFinite(lx)&&isFinite(lz)&&(lx!==x||lz!==z))camera.yaw=Math.atan2(lx-x,-(lz-z));camera.pitch=.02;if(typeof setMode==='function')setMode()}
 function buildings(){return B.map(b=>Object.assign(bInfo(b),{floors:b.floors||null,indoor:typeof IB!=='undefined'&&IB.some(q=>q.bv===b)?IB.find(q=>q.bv===b).d.floors.map(f=>f.id):[]}))}
-const CMD={addPin,walkAt,removePin:id=>removePin(id),clearPins:()=>{for(const id of [...pins.keys()])removePin(id)},selectPin:id=>select(String(id)),setView,focus,buildings,
+// 선 그리기(2026-12-07, 츄르 대작전 랭킹의 「동선 보기」): line({id, points:[[x,z],…], color, width}) · clearLine(id)
+// 땅을 따라 띠로 그리고, 건물·다리에 가리지 않게 맨 위에 그린다.
+const LINES=new Map();{const prev=globalThis.__CAN;globalThis.__CAN=()=>{prev&&prev();if(!LINES.size)return;gl.disable(gl.DEPTH_TEST);for(const o of LINES.values())renderObj(o,camera.mvp,0);gl.enable(gl.DEPTH_TEST)}}
+function clearLine(id){if(id==null){for(const o of LINES.values())gl.deleteBuffer(o.buffer);LINES.clear();return}const o=LINES.get(String(id));if(o){gl.deleteBuffer(o.buffer);LINES.delete(String(id))}}
+function line(o){o=o||{};const id=String(o.id||'line'),P=(o.points||[]).filter(p=>Array.isArray(p)&&isFinite(+p[0])&&isFinite(+p[1])).map(p=>[+p[0],+p[1]]);clearLine(id);if(P.length<2)return {id,points:P.length};
+ const hx=/^#([0-9a-f]{6})$/i.exec(o.color||''),col=hx?[0,2,4].map(i=>parseInt(hx[1].slice(i,i+2),16)/255):[.91,.33,.18],m=[];ribbon(m,P,Math.max(.3,Math.min(6,+o.width||1.8)),col,.6);
+ const ob=upload(m);ob.src=undefined;LINES.set(id,ob);return {id,points:P.length}}
+const CMD={line,clearLine,addPin,walkAt,removePin:id=>removePin(id),clearPins:()=>{for(const id of [...pins.keys()])removePin(id)},selectPin:id=>select(String(id)),setView,focus,buildings,
  view:()=>globalThis.__P2ON?'2d':camera.mode==='walk'?'walk':'3d'};
 addEventListener('message',async e=>{const m=e.data;if(!m||m.cukmap!==1||!m.cmd)return;const f=CMD[m.cmd];
  try{if(!f)throw new Error('모르는 명령이에요: '+m.cmd);const data=await f(...(Array.isArray(m.args)?m.args:[m.args]));post({reply:m.id,ok:true,data})}catch(err){post({reply:m.id,ok:false,error:String(err&&err.message||err)})}});

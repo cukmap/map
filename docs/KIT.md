@@ -46,6 +46,7 @@ cukmap 지도를 다른 웹사이트에 넣고, 핀을 찍거나 특정 건물·
 | `map.addPin({ id, x, z, label })` | 좌표에 핀. 좌표는 [cukmap.com/edit](https://cukmap.com/edit/)에서 찍으면 나와요 |
 | `map.removePin(id)`, `map.clearPins()` | 핀 지우기 |
 | `map.selectPin(id)` | 핀 강조 |
+| `map.line({ id, points: [[x, z], …], color, width })`, `map.clearLine(id)` | 땅을 따라 선(띠) 그리기. 건물에 가리지 않게 맨 위에 보여요. 동선·경로 보여 주기용 |
 | `map.focus({ room })`, `map.focus({ building, floor })`, `map.focus({ x, z, zoom })` | 그곳으로 이동. 입체 보기에서는 `yaw`(바라보는 방향, 라디안), `pitch`(내려다보는 각도)도 줄 수 있어요 |
 | `map.setView('3d' \| '2d' \| 'walk')` | 보기 바꾸기 |
 | `map.walkAt({ x, z, look: { building } })` | 지상 시점으로 그 자리에 서서 건물(또는 `look: { x, z }`)을 바라보기 |
