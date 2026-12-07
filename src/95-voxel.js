@@ -409,6 +409,8 @@ function touchUI(on){if(!on){if(TUI){TUI.remove();TUI=null}return}if(TUI||!isTou
   Lz.addEventListener('pointerdown',e=>{if(jid!==null)return;e.preventDefault();jid=e.pointerId;try{Lz.setPointerCapture(jid)}catch(_){}base.style.opacity='1';tip.style.display='none';wake();jmove(e)});
   Lz.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.preventDefault();jmove(e)});
   const jend=e=>{if(e.pointerId!==jid)return;jid=null;if(FL)FL.joy=null;knob(0,0);base.style.opacity='.6'};Lz.addEventListener('pointerup',jend);Lz.addEventListener('pointercancel',jend);
+  // 다른 앱으로 넘어갔다 오면 손가락을 뗀 소식이 안 올 수 있음 → 조이스틱이 눌린 채 굳거나(저절로 걸음) 다시 안 눌리던 것 막기
+  const vreset=()=>{if(!document.hidden||!TUI)return;jid=null;if(FL)FL.joy=null;knob(0,0);base.style.opacity='.6';looks.clear()};document.addEventListener('visibilitychange',vreset);
   // 둘러보기: 손가락마다 따로(걷는 손가락과 동시에)
   const looks=new Map();
   Rz.addEventListener('pointerdown',e=>{e.preventDefault();try{Rz.setPointerCapture(e.pointerId)}catch(_){}looks.set(e.pointerId,[e.clientX,e.clientY]);tip.style.display='none';wake()});
@@ -427,7 +429,7 @@ function voxelStamp(o){o=o||{};const id=String(o.id||'s'+STAMPS.size);voxelUnsta
   STAMPS.set(id,put);return {id,count:put.length,y}}
 function voxelUnstamp(id){const put=STAMPS.get(String(id));if(!put)return false;for(const c of put)setCell(c[0],c[1],c[2],null);STAMPS.delete(String(id));return true}
 function voxelFly(o){o=o||{};if(o.activate&&FL){try{window.focus()}catch(_){}FL.active=true;post({event:'fly',locked:true});return {on:true,locked:true}}
-  if(o.unlock&&FL){FL.active=false;for(const k in held)held[k]=false;if(locked())document.exitPointerLock();return {on:true,locked:false}}
+  if(o.unlock&&FL){FL.active=false;FL.joy=null;for(const k in held)held[k]=false;if(locked())document.exitPointerLock();return {on:true,locked:false}}
   if(o.on===false){if(FL){touchUI(false);FL=null;chrome(false);globalThis.__FLY=null;if(locked())document.exitPointerLock();setOutline(null);const ob=document.getElementById('orbitBtn');if(ob)ob.click()}return {on:false}}
   if(o.view)TP=o.view==='third'&&(BD===BODIES.cat||o.body==='cat');
   if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;FL.active=true;setTimeout(()=>post({event:'fly',locked:true}),0);touchUI(true);if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
