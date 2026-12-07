@@ -396,7 +396,7 @@ function touchUI(on){if(!on){if(TUI){TUI.remove();TUI=null}return}if(TUI||!isTou
    '<div data-k style="position:absolute;left:'+KO+'px;top:'+KO+'px;width:'+KS+'px;height:'+KS+'px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.35)"></div></div>'+
    '<div data-tip style="position:absolute;left:24px;bottom:'+(ZN+16)+'px;color:#fff;font-size:12.5px;font-weight:700;text-shadow:0 1px 3px #000a;pointer-events:none">조이스틱으로 걷고 · 화면을 끌어 둘러보기</div>'+
    '<div style="position:absolute;right:'+(SM?14:22)+'px;bottom:'+(SM?28:40)+'px;display:flex;flex-direction:column;gap:'+(SM?10:12)+'px;align-items:center;pointer-events:none">'+
-   [['menu',SM?44:52,14,'Ⅱ'],['view',SM?48:56,12.5,'시점'],['jump',SM?72:84,16,'점프']].map(([k,w,f,t])=>'<button data-b="'+k+'" style="width:'+w+'px;height:'+w+'px;font-size:'+f+'px">'+t+'</button>').join('')+'</div>';
+   [['menu',SM?44:52,14,'Ⅱ','잠깐 멈춤·메뉴'],['view',SM?48:56,12.5,'시점','시점 바꾸기'],['jump',SM?72:84,16,'점프','점프']].map(([k,w,f,t,a])=>'<button data-b="'+k+'" aria-label="'+a+'" style="width:'+w+'px;height:'+w+'px;font-size:'+f+'px">'+t+'</button>').join('')+'</div>';
   for(const b of TUI.querySelectorAll('button'))b.style.cssText+=';border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(15,26,20,.62);color:#fff;font-weight:800;padding:0;white-space:nowrap;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent';
   document.body.appendChild(TUI);
   const Lz=TUI.querySelector('[data-l]'),Rz=TUI.querySelector('[data-r]'),base=TUI.querySelector('[data-base]'),Kn=TUI.querySelector('[data-k]'),tip=TUI.querySelector('[data-tip]');
