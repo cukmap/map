@@ -120,6 +120,7 @@ globalThis.__onRoadCore=(x,z,margin=0)=>{const HW={service:3.6,pedestrian:2.4,fo
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,lerp=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
 const inside=(x,z,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-let mesh=[],terrainMesh=[],treeMesh=[],contourMesh=[],detailMesh=[];const pushTri=(dst,a,b,c,col,uvs=null)=>{let u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],mag=Math.hypot(...n)||1;n=n.map(q=>q/mag);for(let j=0;j<3;j++){let p=[a,b,c][j];dst.push(p[0],p[1],p[2],...n,...col,...(uvs?uvs[j]:[0,0]))}};
+let mesh=[],terrainMesh=[],treeMesh=[],contourMesh=[],detailMesh=[];const pushTri=(dst,a,b,c,col,uvs=null)=>{/* 2026-12-07: 같은 계산을 중간 배열 없이(처음 여는 시간 줄이기) */const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const mag=Math.hypot(nx,ny,nz)||1;nx/=mag;ny/=mag;nz/=mag;const r=col[0],g=col[1],bl=col[2];
+  dst.push(a[0],a[1],a[2],nx,ny,nz,r,g,bl,uvs?uvs[0][0]:0,uvs?uvs[0][1]:0,b[0],b[1],b[2],nx,ny,nz,r,g,bl,uvs?uvs[1][0]:0,uvs?uvs[1][1]:0,c[0],c[1],c[2],nx,ny,nz,r,g,bl,uvs?uvs[2][0]:0,uvs?uvs[2][1]:0)};
 const quad=(dst,a,b,c,d,col)=>{pushTri(dst,a,b,c,col);pushTri(dst,a,c,d,col)};
 const px=(x,z,yoff=0)=>[x,H(x,z)+yoff,z];
