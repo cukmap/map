@@ -1,11 +1,16 @@
 // ===== v25: 실내 지도 통합 (입찰공고 DWG 기반 6개 동) — 실내 보기 · 실외+실내 통합 길찾기 =====
-const IND=JSON.parse(document.getElementById('indoor').textContent);
+// 2026-12-07: 실내 자료는 지도를 먼저 그린 뒤 뒤에서 받아 올 수 있음(cukmap.com 첫 화면을 빨리) → IB는 처음엔 비어 있다가 indoorLoad()로 채워짐.
+// 늦게 채워질 때 다시 해야 하는 일은 INDOOR_HOOKS 에 넣어 둔다(경로 선택 목록, 평면 지도, 출입구 등).
+let IND=JSON.parse(document.getElementById('indoor').textContent);const INDOOR_HOOKS=[];
 const IFN=f=>({B1:'지하 1층',RF:'옥상'}[f]||(f.endsWith('F')?f.slice(0,-1)+'층':f));
-const IB=IND.buildings.map((d,bi)=>{const bv=B.find(b=>b.code===d.code);const ents=NN.map((n,i)=>[n,i]).filter(([n])=>n.k==='entrance'&&n.b===d.code&&n.nm&&!n.nm.includes('성당'));
+function mkIB(d,bi){const bv=B.find(b=>b.code===d.code);const ents=NN.map((n,i)=>[n,i]).filter(([n])=>n.k==='entrance'&&n.b===d.code&&n.nm&&!n.nm.includes('성당'));
  const y1=ents.filter(([n])=>n.fl==='1F').map(([n])=>n.y).sort((a,b)=>a-b);
  let base=y1.length?y1[Math.floor(y1.length/2)]:(bv?bv.ground+.4:0);
  if(!y1.length&&bv){const e=ents.find(([n])=>d.floors.some(f=>f.id===n.fl));if(e){base=e[0].y-d.floors.find(f=>f.id===e[0].fl).y}}
- return {d,bi,bv,base,ents,rt:null}});
+ return {d,bi,bv,base,ents,rt:null}}
+const IB=IND.buildings.map(mkIB);
+function indoorLoad(j){if(IB.length||!j||!j.indoor||!j.indoor.buildings||!j.indoor.buildings.length)return false;IND=j.indoor;j.indoor.buildings.forEach((d,bi)=>IB.push(mkIB(d,bi)));
+ for(const f of INDOOR_HOOKS)try{f(j)}catch(e){console.warn('실내 늦게 채우기',e)}return true}
 const IN={b:null,cur:0,route:null};
 // exterior ranges of buildings (recorded while building meshes)
 const HIDE_ALSO={K:['S']};
@@ -80,7 +85,7 @@ function indoorHook(b){const ib=IB.find(x=>x.bv===b);if(!ib){if(IN.b&&!IN.robj)e
  const p=document.createElement('p');p.textContent=`입찰공고 공개 도면(DWG)으로 만든 실내 · ${ib.d.missing.length?'도면 없는 층: '+ib.d.missing.join(', '):'전 층'}`;$('selected').append(document.createElement('br'),bt,p)}
 // ---------------- integrated routing
 const RSEP='R';function roomOpts(){return IB.map((ib,bi)=>{const items=[];ib.d.floors.forEach((f,fi)=>f.labels.forEach((l,li)=>{if(l.g!=null&&(l.id||l.name.length>1)&&l.kind!=='stair'&&l.kind!=='elev')items.push([`${RSEP}${bi}_${fi}_${li}`,`${f.id} · ${l.id?l.id+' ':''}${l.name}`])}));return [ib,items]})}
-for(const sel of [$('rFrom'),$('rTo')]){for(const [ib,items] of roomOpts()){if(!items.length)continue;const g=document.createElement('optgroup');g.label=`실내 · ${ib.d.name}`;items.forEach(([v,t])=>g.appendChild(new Option(t,v)));sel.appendChild(g)}}
+function fillRoomSel(){for(const sel of [$('rFrom'),$('rTo')]){if(!sel)continue;for(const [ib,items] of roomOpts()){if(!items.length)continue;const g=document.createElement('optgroup');g.label=`실내 · ${ib.d.name}`;items.forEach(([v,t])=>g.appendChild(new Option(t,v)));sel.appendChild(g)}}}fillRoomSel();INDOOR_HOOKS.push(fillRoomSel);
 function parseR(v){if(!String(v).startsWith(RSEP))return null;const [bi,fi,li]=v.slice(1).split('_').map(Number);const ib=IB[bi];return {ib,fi,l:ib.d.floors[fi].labels[li]}}
 function ribbonY(dst,pts,w,col,y){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2;const A=[a[0]+nx,y,a[1]+nz],Bq=[b[0]+nx,y,b[1]+nz],Cq=[b[0]-nx,y,b[1]-nz],Dq=[a[0]-nx,y,a[1]-nz];upT(dst,A,Bq,Cq,col);upT(dst,A,Cq,Dq,col)}}
 function vertSeg(dst,a,ya,b,yb,col){const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*.35,nz=dx/l*.35;quad(dst,[a[0]+nx,ya,a[1]+nz],[b[0]+nx,yb,b[1]+nz],[b[0]-nx,yb,b[1]-nz],[a[0]-nx,ya,a[1]-nz],col);quad(dst,[a[0],ya,a[1]],[b[0],yb,b[1]],[b[0],yb+.6,b[1]],[a[0],ya+.6,a[1]],col)}
@@ -124,9 +129,9 @@ document.querySelectorAll('#rMode button').forEach(b=>b.onclick=()=>{document.qu
 $('rClear').onclick=()=>{stopWalk();netRoute=null;routeObj=null;routeObjW=null;IN.robj=null;$('rRes').hidden=true};
 (function itick(){drawITags();requestAnimationFrame(itick)})();
 // presets for the demo
-{const pr=$('rPresets');if(pr){const mk=(txt,a,c)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=()=>{$('rFrom').value=a;$('rTo').value=c;doRoute(true)};pr.appendChild(b)};
+function mkPresets(){const pr=$('rPresets');if(pr){const mk=(txt,a,c)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=()=>{$('rFrom').value=a;$('rTo').value=c;doRoute(true)};pr.appendChild(b)};
  const find=(code,id)=>{const bi=IB.findIndex(x=>x.d.code===code);if(bi<0)return null;for(const [fi,f] of IB[bi].d.floors.entries()){const li=f.labels.findIndex(l=>l.id===id||l.name===id);if(li>=0&&f.labels[li].g!=null)return `R${bi}_${fi}_${li}`}return null};
- const gate=String(nid('P_GATE_MAIN'));const n3=find('N','N301'),b3=find('B','B338');if(n3)mk('정문 → 니콜스관 N301',gate,n3);if(b3)mk('정문 → 학생미래인재관 B338',gate,b3)}}
-globalThis.__IND={IB,IN,enterIndoor,exitIndoor,doRoute};
+ const gate=String(nid('P_GATE_MAIN'));const n3=find('N','N301'),b3=find('B','B338');if(n3)mk('정문 → 니콜스관 N301',gate,n3);if(b3)mk('정문 → 학생미래인재관 B338',gate,b3)}}mkPresets();INDOOR_HOOKS.push(mkPresets);
+globalThis.__IND={IB,IN,enterIndoor,exitIndoor,doRoute,indoorLoad,hooks:INDOOR_HOOKS};
 
 

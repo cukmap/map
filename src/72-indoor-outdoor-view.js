@@ -1,7 +1,6 @@
 // ===== 실내·실외 통합 보기: 카메라가 건물 벽 안으로 들어가면 그 건물 외벽을 걷어내고 내부(눈높이 아래 층들)를 보여준다 =====
 const UNI={b:null,ib:null,fi:-1,plates:new Map(),tag:null};
-const IBbyB=new Map();IB.forEach(ib=>{if(ib.bv)IBbyB.set(ib.bv,ib)});
-setTimeout(()=>{(async()=>{for(const ib of IB)await buildIndoor(ib)})()},1200);
+const IBbyB=new Map();const uniFill=()=>{IB.forEach(ib=>{if(ib.bv)IBbyB.set(ib.bv,ib)});setTimeout(()=>{(async()=>{for(const ib of IB)await buildIndoor(ib)})()},1200)};uniFill();INDOOR_HOOKS.push(uniFill);
 function uniSkip(){const out=[];const add=b=>{if(b&&b._rg&&!out.includes(b))out.push(b)};
  if(IN.b){add(IN.b.bv);(HIDE_ALSO[IN.b.d.code]||[]).forEach(c=>add(B.find(q=>q.code===c)))}if(UNI.b)add(UNI.b);for(const b of globalThis.__VSKIP||[])add(b);return out}
 function lvOf(b){if(b.lv)return b.lv;const sp=b.spec;if(sp&&sp.parts&&sp.parts.length){const p=sp.parts[0],fh=Math.max(2.8,(p.height-(p.parapet||0))/p.floors);const lvl1=Math.min(...b.poly.map(q=>H(...q)))+(sp.lift||0);return {datum:lvl1,fh,approx:true}}

@@ -39,7 +39,7 @@ function iwLinks(){const ib=IW.ib,rt=ib.rt,out={};for(const x of ib.d.xlinks){fo
 function iwFloor(dir){const L=iwNear[dir];if(!L)return;const fp=iwFix(IW.ib,L.fi,L.p);IW.fi=L.fi;IW.y=IW.ib.rt.floors[L.fi].y;IW.x=fp[0];IW.z=fp[1];iwVel=[0,0];setIndoorFloor(L.fi);camera.pos=[IW.x,IW.y+1.6,IW.z];iwFloorTag();globalThis.__onIWFloor&&globalThis.__onIWFloor()}
 function iwExit(){const a=iwNear.exit;if(!a)return;const ib=IW.ib,b=ib.bv;iwStop();exitIndoor();let ox=a.n.x-(b?b.cx:a.p[0]),oz=a.n.z-(b?b.cz:a.p[1]);const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;
  const x=a.n.x+ox*2.2,z=a.n.z+oz*2.2;camera.mode='walk';camera.pos=[x,H(x,z)+1.8,z];camera.yaw=Math.atan2(ox,-oz);camera.pitch=0;if(typeof setMode==='function')setMode()}
-let iwPrep=null;function iwPrepare(){return iwPrep||(iwPrep=(async()=>{for(const ib of IB)if(ib.ents.length)await buildIndoor(ib)})())}
+let iwPrep=null;INDOOR_HOOKS.push(()=>{iwPrep=null});function iwPrepare(){return iwPrep||(iwPrep=(async()=>{for(const ib of IB)if(ib.ents.length)await buildIndoor(ib)})())}
 function iwOutdoorNear(){if(!iwPrep){iwPrepare();return null}const x=camera.pos[0],z=camera.pos[2];let best=null;for(const ib of IB){if(!ib.rt)continue;for(const a of ib.rt.att){const d=Math.hypot(a.n.x-x,a.n.z-z);if(d<4.5&&(!best||d<best.d))best={d,ib,a}}}return best}
 function iwEnter(){const e=iwNear.enter;if(!e)return;iwStart(e.ib,e.a.fi,{p:e.a.p,face:[e.a.p[0]-e.a.n.x,e.a.p[1]-e.a.n.z]})}
 const iwRunPh=()=>globalThis.__CR&&globalThis.__CR.CR&&globalThis.__CR.CR.phase;const iwBusy=()=>{const p=iwRunPh();return !!p&&p!=='indoor'};const iwInRun=()=>iwRunPh()==='indoor';

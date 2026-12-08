@@ -124,7 +124,12 @@ const hide=()=>{const o=L('cukload');if(o&&!o.dataset.out){o.dataset.out=1;o.sty
 const imgs=['groundTexture','matidTexture'].map(L).filter(Boolean),imgsReady=()=>imgs.every(i=>i.complete&&i.naturalWidth);
 let ran=false;const run=()=>{if(ran)return;ran=true;msg('지도를 그리는 중이에요…');bar(92);setTimeout(()=>{for(const t of document.querySelectorAll('script.cukrun')){const s=document.createElement('script');s.textContent=t.textContent;document.body.appendChild(s)}
  const t0=Date.now();(function wait(){if(imgsReady()||Date.now()-t0>8000){bar(100);requestAnimationFrame(()=>requestAnimationFrame(hide))}else{msg('지면 사진을 받는 중이에요…');setTimeout(wait,150)}})()},30)};
-const url=new URLSearchParams(location.search).get('indoor')==='0'?'':@@URL@@;if(!url){run();return} /* ?indoor=0: 실내가 필요 없는 곳(츄르 게임 등)은 실내 묶음(약 2.7MB)을 받지 않음 */const ac=new AbortController(),skip=L('cukloadskip');
+const url=new URLSearchParams(location.search).get('indoor')==='0'?'':@@URL@@;if(!url){run();return} /* ?indoor=0: 실내가 필요 없는 곳(츄르 게임 등)은 실내 묶음(약 2.7MB)을 받지 않음 */
+/* 2026-12-07: 본 지도(cukmap.com, /edit/)는 실내 묶음을 기다리지 않고 지도를 먼저 그린다. 땅 사진을 다 받은 뒤 실내 묶음을 뒤에서 받아 채움(__IND.indoorLoad).
+   지도 부품(/embed/)은 예전처럼 다 받고 시작: 다른 사이트가 준비되자마자 방 번호 핀(addPin room) 같은 실내 명령을 쓰기 때문 */
+if(!location.pathname.startsWith('/embed')){run();const t1=Date.now();
+ const give=j=>{(function g(n){const I=globalThis.__IND;if(I&&I.indoorLoad){I.indoorLoad(j);return}if(n<200)setTimeout(()=>g(n+1),100)})(0)};
+ (function w(){if(imgsReady()||Date.now()-t1>8000){fetch(url).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.indoor)give(j)}).catch(()=>{})}else setTimeout(w,200)})();return}const ac=new AbortController(),skip=L('cukloadskip');
 const st=setTimeout(()=>{if(skip){skip.style.display='block';skip.onclick=()=>{ac.abort();run()}}},6000),hard=setTimeout(()=>ac.abort(),90000);
 msg('실내 정보를 받는 중이에요…');bar(15);
 fetch(url,{signal:ac.signal}).then(async r=>{if(!r.ok)return null;const tot=+r.headers.get('x-cuk-size')||0,rd=r.body.getReader(),parts=[];let n=0;

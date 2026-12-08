@@ -1,7 +1,7 @@
 // ===== 평면 지도 (2D · 층별 평면도) — 2026-11-13 =====
 // 입체 지도·지상 시점과 별개의 2D 캔버스 모드. 실외는 재질 지도(matid)를 지도 색으로 다시 칠하고,
 // 실내 도면이 있는 6개 동은 확대하면 층별 평면도(방 영역 색 + 도면 선 + 방 이름)를 보여 준다.
-{const P2D=JSON.parse(document.getElementById('plan2d').textContent);
+{let P2D=JSON.parse(document.getElementById('plan2d').textContent);
 const PL={on:false,cx:10,cz:20,s:1.1,fl:{},focus:null,sel:null,dirty:true,base:null,cache:{}};
 const world2=$('gl').parentElement;
 const st2=document.createElement('style');st2.textContent=`#p2{position:absolute;inset:0;z-index:60;display:none;background:#eef0ea;touch-action:none;user-select:none;-webkit-user-select:none}#p2 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
@@ -26,7 +26,7 @@ const CAT=l=>{const n=(l.name||'').replace(/\s/g,'');if(l.kind==='wc'||/화장�
  if(/식당|편의점|카페|서점|매점|가게|주방|라운지|휴게|CAFE/i.test(n))return 'shop';if(/기계|전기|창고|발전|변전|보일러|^PS$|D\.?W|공조|펌프|물탱크|EPS|TPS|덕트/i.test(n))return 'mech';
  if(/연구실|교수|사무|행정|학과|학부|센터|처$|팀$|회의/.test(n))return 'off';return 'room'};
 const RCOL={wc:[207,226,246],st:[224,221,214],shop:[253,225,196],mech:[229,229,226],off:[223,236,222],room:[253,241,204],none:[240,238,232],sel:[255,170,140]};
-const ibs=IB.filter(ib=>ib.bv&&P2D[ib.d.code]);
+const ibs=[],fillIbs=()=>{ibs.length=0;for(const ib of IB)if(ib.bv&&P2D[ib.d.code])ibs.push(ib)};fillIbs();INDOOR_HOOKS.push(j=>{P2D=j.plan2d||{};fillIbs();PL.dirty=true});
 function fdata(ib,fi){const key=ib.d.code+'|'+fi;let o=PL.cache[key];if(o)return o;const f=ib.d.floors[fi],[X0,Z0,X1,Z1]=ib.d.bounds;o=PL.cache[key]={ib,fi,f,ids:null,W:0,H:0,col:null,tex:null,X0,Z0,X1,Z1};
  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height).data;const ids=new Uint8Array(c.width*c.height);for(let i=0;i<ids.length;i++)ids[i]=d[i*4];o.ids=ids;o.W=c.width;o.H=c.height;recolor(o);PL.dirty=true};im.src=P2D[ib.d.code][f.id];
  const t=new Image();t.onload=()=>{o.tex=t;PL.dirty=true};t.src=f.tex;return o}
