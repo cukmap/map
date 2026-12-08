@@ -85,6 +85,8 @@ async function enterIndoor(ib,fid,keepRoute){const rt=await buildIndoor(ib);IN.b
 function exitIndoor(){IN.b=null;IN.robj=null;IN.dst=null;ibar.style.display='none';ilay.textContent='';itags=[]}
 function indoorHook(b){const ib=IB.find(x=>x.bv===b);if(!ib){if(IN.b&&!IN.robj)exitIndoor();return}const bt=document.createElement('button');bt.className='indoorBtn';bt.textContent=`실내 보기 · ${ib.d.floors.filter(f=>f.id!=='RF').map(f=>f.id).join(' ')}`;bt.onclick=()=>enterIndoor(ib);
  const p=document.createElement('p');p.textContent=`입찰공고 공개 도면(DWG)으로 만든 실내 · ${ib.d.missing.length?'도면 없는 층: '+ib.d.missing.join(', '):'전 층'}`;$('selected').append(document.createElement('br'),bt,p)}
+// 실내 자료가 늦게 왔을 때 이미 골라 둔 건물이 있으면 「실내 보기」 버튼을 그때 붙여 줌
+INDOOR_HOOKS.push(()=>{try{if(typeof selected!=='undefined'&&selected&&!document.querySelector('#selected .indoorBtn'))indoorHook(selected)}catch(_){}});
 // ---------------- integrated routing
 const RSEP='R';function roomOpts(){return IB.map((ib,bi)=>{const items=[];ib.d.floors.forEach((f,fi)=>f.labels.forEach((l,li)=>{if(l.g!=null&&(l.id||l.name.length>1)&&l.kind!=='stair'&&l.kind!=='elev')items.push([`${RSEP}${bi}_${fi}_${li}`,`${f.id} · ${l.id?l.id+' ':''}${l.name}`])}));return [ib,items]})}
 function fillRoomSel(){for(const sel of [$('rFrom'),$('rTo')]){if(!sel)continue;for(const [ib,items] of roomOpts()){if(!items.length)continue;const g=document.createElement('optgroup');g.label=`실내 · ${ib.d.name}`;items.forEach(([v,t])=>g.appendChild(new Option(t,v)));sel.appendChild(g)}}}fillRoomSel();INDOOR_HOOKS.push(fillRoomSel);
