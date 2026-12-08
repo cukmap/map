@@ -71,7 +71,7 @@ function iwDoorMesh(ib){const rt=ib.rt;if(rt.DM)return rt.DM;rt.DM=ib.d.floors.m
   const a=[d[0]-ux*hw+ox,d[1]-uz*hw+oz],b=[d[0]+ux*hw+ox,d[1]+uz*hw+oz];quad(m,[a[0],y,a[1]],[b[0],y,b[1]],[b[0],y+2.1,b[1]],[a[0],y+2.1,a[1]],[.58,.40,.26]);
   const fr=.07;for(const [p,q] of [[[a[0]-ux*fr,a[1]-uz*fr],a],[b,[b[0]+ux*fr,b[1]+uz*fr]]])quad(m,[p[0]+ox,y,p[1]+oz],[q[0]+ox,y,q[1]+oz],[q[0]+ox,y+2.2,q[1]+oz],[p[0]+ox,y+2.2,p[1]+oz],[.30,.30,.32]);
   quad(m,[a[0]-ux*fr+ox,y+2.1,a[1]-uz*fr+oz],[b[0]+ux*fr+ox,y+2.1,b[1]+uz*fr+oz],[b[0]+ux*fr+ox,y+2.2,b[1]+uz*fr+oz],[a[0]-ux*fr+ox,y+2.2,a[1]-uz*fr+oz],[.30,.30,.32])}
-  return m.length?upload(m):null});return rt.DM}
+  return m.length?uplNS(m):null});return rt.DM}
 globalThis.__IWD=(f,i,rt)=>{const ib=IN.b;if(!ib||ib.rt!==rt)return;const DM=iwDoorMesh(ib);if(DM[i])renderObj(DM[i],camera.mvp,0)};
 const iwDL=document.createElement('div');iwDL.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';world.appendChild(iwDL);
 const iwDS=document.createElement('style');iwDS.textContent='.iwdt{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:11px;font-weight:800;background:#23412ff0;color:#fff;border-radius:6px;padding:2px 6px;line-height:1.2;text-align:center}.iwdt small{display:block;font-weight:600;font-size:9.5px;color:#cfe3d4}.iwdt.dst{background:#e8552e}';document.head.appendChild(iwDS);

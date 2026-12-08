@@ -10,7 +10,7 @@ function platesOf(b){if(UNI.plates.has(b))return UNI.plates.get(b);const fl=floo
   const P=b.poly;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];quad(m,[p[0],f.y-.3,p[1]],[q[0],f.y-.3,q[1]],[q[0],f.y,q[1]],[p[0],f.y,p[1]],[.62,.60,.56]);
    // 외벽 안쪽 면(창 높이 아래까지만, 반투명 느낌 대신 낮은 벽)
    quad(m,[p[0],f.y,p[1]],[q[0],f.y,q[1]],[q[0],f.y+1.0,q[1]],[p[0],f.y+1.0,p[1]],[.80,.77,.72])}
-  return {...f,obj:upload(m)}});UNI.plates.set(b,fl);return fl}
+  return {...f,obj:uplNS(m)}});UNI.plates.set(b,fl);return fl}
 function bTop(b){return b.lv&&b.floors?Math.max(b.roof,b.lv.datum+b.floors*b.lv.fh+.9):b.roof}
 function eyeBuilding(e){if(!e)return null;for(const b of B){if(!b.poly||b.roof==null)continue;if(e[1]>bTop(b)+.3||e[1]<b.ground-6)continue;if(inside(e[0],e[2],b.poly)&&!(b.holes||[]).some(h=>inside(e[0],e[2],h)))return b}return null}
 const uniTag=document.createElement('div');uniTag.style.cssText='position:absolute;left:16px;bottom:22px;background:#1f3b2ce6;color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;z-index:31;display:none;max-width:70%';world.appendChild(uniTag);
