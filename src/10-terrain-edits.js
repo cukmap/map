@@ -76,6 +76,19 @@ globalThis.__PLAZAY=27.2;
   if(d>=BL)continue;let w=1-d/BL;w=w*w*(3-2*w);const k=j*N+i,h=a[k]/10-T.base;a[k]=(h+(Y-h)*w+T.base)*10}}
 
 
+// ===== 대운동장 바닥 = 평지 (사용자 2026-12-09: 운동장 모래가 울퉁불퉁) =====
+// 등고선으로 만든 땅이라 운동장이 폭 방향으로 약 4 m 기울고 가운데가 꺼져 있었다(남서 스탠드 앞 +1.7 → 북동 울타리 −2.5).
+// 근거: 학교 CAD 표고 주석 9개(운동장 네 모서리·가장자리)가 63.21~63.30으로 0.1 m 안 — 실제는 평지. CAD 표고는 기준면이 NGII와 달라(약 5~7 m) 높이 자체는 쓰지 않고,
+// 높이는 남서 스탠드·구령대가 기준으로 삼는 스탠드 앞 땅(stadium/details.js 의 base = H(at(52,−3)))에 맞춘다 → 스탠드는 그대로.
+// 범위: 운동장 좌표계(details.js와 같음) 긴 방향 0~101 m(남동 끝 아스팔트 띠 포함) × 폭 1~66 m, 바깥 6 m에서 원래 땅으로.
+// 북동 울타리 바깥은 원래 땅이 운동장보다 4~5 m 낮아 6 m로 이으면 톱니처럼 가파른 둑이 생겨 14 m로 완만하게(뒤는 숲).
+{const a=T.levels,N=T.nx||161,st=T.step,BL=6,A=[-95.3,-118.6],U=[.798,.603],O=[-.603,.798];
+ const bil=(x,z)=>{const fx=Math.max(0,Math.min(N-1.001,(x-T.x0)/st)),fz=Math.max(0,Math.min(N-1.001,(z-T.z0)/st)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*N+i;return ((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+N]*(1-u)+a[k+N+1]*u)*v)/10-T.base};
+ const Y=bil(A[0]+U[0]*52-O[0]*3,A[1]+U[1]*52-O[1]*3),S0=0,S1=101,D0=1,D1=66;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=T.x0+i*st,z=T.z0+j*st,dx=x-A[0],dz=z-A[1],s=dx*U[0]+dz*U[1],d=-(dx*O[0]+dz*O[1]);
+  const ds=Math.max(S0-s,0,s-S1),dd=Math.max(D0-d,0,d-D1),dist=Math.hypot(ds,dd),bl=d>D1?14:BL;if(dist>=bl)continue;
+  let w=1-dist/bl;w=w*w*(3-2*w);const k=j*N+i,h=a[k]/10-T.base;a[k]=(h+(Y-h)*w+T.base)*10}}
+
 // ===== 안드레아 마루광장 = 평지, 앞은 나무 비탈, 그 아래 주차장 터널 입구 (사용자 2026-12-01, 정사영상·카카오 로드뷰 2025-12 대조) =====
 // 마루광장은 안드레아관 아래(필로티)와 같은 높이(니콜스관 1층 28.95, 지면 28.85)의 평지 — 니콜스관에서 안드레아관 아래를 지나 광장으로 나옴.
 // 광장 동쪽(x 약 163)부터는 나무가 빽빽한 급한 비탈. 큰길(지봉로45번길)에서 들어온 두 갈래 길(가운데 화단 섬)이 비탈 발치(173, 70)에서 만나고,

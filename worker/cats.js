@@ -110,8 +110,9 @@ async function addRun(req, env, now) {
     seen.add(s.id); last = Math.max(last, t);
   }
   await ensure(env.DB);
-  // 플레이 시간: 오늘의 츄르를 다 먹으면 그때 끝, 아니면 3분을 다 쓴 것으로(먹은 개수 → 플레이 시간 짧은 순)
-  const ms = Math.round((seen.size === spots.size ? last : R.ROUND_S) * 1000);
+  // 기록 시간 = 마지막 츄르를 먹은 시각(다 먹으면 곧 플레이 시간). 순위: 먹은 개수 → 그 개수를 채운 시각 빠른 순
+  // (2026-12-09 사용자 결정: 전에는 다 못 먹으면 모두 3:00이라 4개·3개끼리는 순위가 갈리지 않았음)
+  const ms = Math.round((seen.size ? last : R.ROUND_S) * 1000);
   // 지나간 길: 검사하지 않고 그대로 저장(발표 자료·동선 보기용). 1초마다 [x, z], 길이만 제한
   const path = Array.isArray(b.path) ? b.path.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)).slice(0, 400).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) : [];
   await env.DB.prepare('INSERT INTO ct_runs (day, uid, name, dept, score, ms, at, path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(day, uid, name, dept, seen.size, ms, now, JSON.stringify(path)).run();

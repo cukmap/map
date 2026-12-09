@@ -281,6 +281,8 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   const g=surfAt(FL.x,FL.z,FL.y+.05);
   if(FL.fly){const v=L?((held[' ']?1:0)-(held.shift?1:0)):0;const ny=FL.y+v*8*dt;if(!blocked(FL.x,Math.max(ny,g),FL.z))FL.y=Math.max(ny,g);if(FL.y<=g+.001&&held.shift)FL.fly=false;FL.vy=0;FL.ground=FL.y<=g+.001}
   else{if(FL.y>g+.001||FL.vy>0){FL.vy-=25*dt;const ny=FL.y+FL.vy*dt;if(FL.vy>0&&blocked(FL.x,ny,FL.z))FL.vy=0;else FL.y=ny;if(FL.y<=g){FL.y=g;FL.vy=0}}else{FL.y=g;FL.vy=0}FL.ground=FL.y<=g+.001}
+  // 점프(2026-12-09): 달리면 비탈·턱에서 잠깐씩 떠서(약 4번에 1번) 그 순간 누른 점프가 무시됐다 → 땅에서 떨어진 지 0.15초 안이면 뛰고, 내려앉기 직전에 누른 것도 0.15초 동안 기억했다가 닿자마자 뜀
+  if(FL.ground)FL.gT=now;if(FL.jq){if(FL.fly||now-FL.jq>150)FL.jq=0;else if(FL.vy<=0&&now-(FL.gT??-1e9)<150){FL.vy=BD.jump;FL.jq=0;FL.gT=-1e9}}
   if(FL.y<-200){FL.y=H(FL.x,FL.z);FL.vy=0}
   if(!WALK&&(!FL.nb||now-FL.nb>700)){FL.nb=now;nearBuildings(FL.x,FL.z,40)}
   if(WALK&&(!FL.pt||now-FL.pt>150)){FL.pt=now;post({event:'fly',pos:[+FL.x.toFixed(2),+FL.y.toFixed(2),+FL.z.toFixed(2)],yaw:+FL.yaw.toFixed(3)})}
@@ -291,7 +293,7 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   if(hold&&now-holdT>220){holdT=now;hold==='break'?doBreak():doPlace()}
   if(!WALK&&now-aimT>60){aimT=now;const p=L?aim():null;if(p&&p.hit==='vox')setOutline(p.cell,[.1,.12,.14]);else if(p&&p.prev)setOutline(p.prev,[.95,.95,.95]);else setOutline(null)}}
 addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=e.key.toLowerCase();e.preventDefault();e.stopImmediatePropagation();
-  if(k===' '&&!e.repeat){const now=performance.now();if(now-lastSpace<300&&!WALK){FL.fly=!FL.fly;FL.vy=0;post({event:'fly',flying:FL.fly})}else if(!FL.fly&&FL.ground)FL.vy=BD.jump;lastSpace=now}
+  if(k===' '&&!e.repeat){const now=performance.now();if(now-lastSpace<300&&!WALK){FL.fly=!FL.fly;FL.vy=0;post({event:'fly',flying:FL.fly})}else if(!FL.fly)FL.jq=now;lastSpace=now}
   // 달리기: W를 빠르게 두 번(마인크래프트처럼). 걷기 모드는 Shift도. Ctrl+W는 브라우저가 창을 닫아 버려서 쓰지 않게 한다
   if(k==='w'&&!e.repeat){const now=e.timeStamp;if(now-(FL.lastW||-1e9)<350)FL.sprint=true;FL.lastW=now}
   if(FL.ins&&(k==='r'||k==='f')&&!e.repeat)inFloor(k==='r'?1:-1);
@@ -421,7 +423,7 @@ function touchUI(on){if(!on){if(TUI){TUI.remove();TUI=null}return}if(TUI||!isTou
     const k=.0065;FL.yaw+=sx*k;FL.pitch=Math.max(TP?-1.2:-1.55,Math.min(TP?.45:1.55,FL.pitch-sy*k))});
   const lend=e=>looks.delete(e.pointerId);Rz.addEventListener('pointerup',lend);Rz.addEventListener('pointercancel',lend);
   const btn=(k,f)=>TUI.querySelector('[data-b='+k+']').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});
-  btn('jump',()=>{wake();if(FL&&!FL.fly&&FL.ground)FL.vy=BD.jump});
+  btn('jump',()=>{wake();if(FL&&!FL.fly)FL.jq=performance.now()});
   btn('view',()=>{if(FL&&BD===BODIES.cat){TP=!TP;post({event:'fly',view:TP?'third':'first'})}});
   btn('menu',()=>{if(FL){FL.active=false;FL.joy=null;post({event:'fly',locked:false})}})}
 const STAMPS=new Map();
