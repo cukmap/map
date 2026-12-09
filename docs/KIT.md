@@ -62,7 +62,7 @@ cukmap 지도를 다른 웹사이트에 넣고, 핀을 찍거나 특정 건물·
 | `map.voxelApply([[i,j,k,'#hex'|null],…])` | 블록을 놓거나(색) 지움(null). 칸 = floor(좌표/0.25) |
 | `map.voxelReset(cells)` | 모든 블록을 지우고 cells로 다시 |
 | `map.voxelFly({on, building, x, z, slots, slot})` | 1인칭 만들기 모드(마인크래프트 크리에이티브처럼). WASD·마우스(화면을 누르면 마우스 잠금)·스페이스 점프(두 번=날기)·Shift 아래·Ctrl 또는 W 두 번 빨리, 왼쪽 클릭 부수기·오른쪽 클릭 놓기·휠 클릭 색 집기·1~9/휠 칸 바꾸기·E 고르기 창. `slots`: `[{color}|{stamp, name}]` 9칸. 계단·옥상·턱 같은 실제 윗면과 블록 위를 밟아요. 가까운 건물은 25cm 블록(외벽·지붕·바닥, 출입구는 뚫림, 실내 도면이 있으면 층 바닥과 벽)으로 바뀌어 부수고 고칠 수 있어요. 부순 건물 칸은 `'air'`로 저장해요. `{on:false}`로 끝. 이벤트 `fly` `{locked, slot, slots, flying, menu}` |
-| `map.voxelFly({on:true, walk:true, …})` | 걷기 전용: 날기·블록 조작 없이 마인크래프트 조작으로 걷기만(달리기는 Shift 또는 W 두 번. Ctrl은 Ctrl+W로 창이 닫혀서 안 씀). 건물은 원래 모양에 부딪힘. 0.15초마다 `fly` 이벤트로 `{pos:[x,y,z], yaw}` |
+| `map.voxelFly({on:true, walk:true, …})` | 걷기 전용: 날기·블록 조작 없이 마인크래프트 조작으로 걷기만(달리기는 Shift 또는 W 두 번. Ctrl은 Ctrl+W로 창이 닫혀서 안 씀). `autoRun:true`면 기본이 달리기이고 Shift를 누르면 천천히(키 세 개 동시 입력·Shift+Space 한/영 전환 문제 피하기). 건물은 원래 모양에 부딪힘. 0.05초마다 `fly` 이벤트로 `{pos:[x,y,z], yaw}` |
 | `map.voxelFly({…, body:'cat'})` / `map.voxelFly({teleport:true, x, z, yaw})` | 고양이 몸: 눈높이 32cm, 몸이 작아 낮은 틈도 지나가고, 점프가 높고(약 1.7m) 달리기가 빨라요. `teleport`는 걷는 중에 그 자리로 옮겨요(판 다시 시작용) |
 | `map.voxelFly({…, body:'cat', view:'third'})` | 3인칭: 뒤에서 따라가는 카메라로 블록 고양이(치즈 줄무늬)가 걷기·달리기·점프하는 모습이 보여요. 카메라는 벽·땅·천장에 닿기 전까지만 물러나요. `V`로 1인칭과 바꾸고 `fly` 이벤트 `{view:'third'|'first'}` |
 | `map.voxelStamp({id, x, z, y?, rot, cells})` / `map.voxelUnstamp(id)` | 지도 좌표에 작은 블록 모형(예: 고양이)을 놓고 치움. y를 안 주면 그 자리 발밑 높이. rot은 90도 단위(0~3) |

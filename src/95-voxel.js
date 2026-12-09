@@ -260,7 +260,7 @@ function setOutline(c,rgb){const K=c?c.join()+rgb.join():'';if(K===outKey)return
 const locked=()=>document.pointerLockElement===canvas||!!globalThis.__FLYTEST; // __FLYTEST: 자동 시험용
 let lastSpace=0,hold=null,holdT=0;
 function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL.t=now;requestAnimationFrame(step);
-  const L=locked()||FL.active,J=L&&FL.joy?FL.joy:[0,0],f=L?((held.w?1:0)-(held.s?1:0))+J[1]:0,sd=L?((held.d?1:0)-(held.a?1:0))+J[0]:0,run=FL.sprint||FL.touchRun||(WALK?held.shift:held.control)||Math.hypot(J[0],J[1])>.95,sp=FL.fly?(run?21:10.9):(run?BD.run:BD.walk);
+  const L=locked()||FL.active,J=L&&FL.joy?FL.joy:[0,0],f=L?((held.w?1:0)-(held.s?1:0))+J[1]:0,sd=L?((held.d?1:0)-(held.a?1:0))+J[0]:0,run=FL.sprint||FL.touchRun||(J[0]||J[1]?Math.hypot(J[0],J[1])>.95:FL.autoRun?!held.shift:(WALK?held.shift:held.control)),sp=FL.fly?(run?21:10.9):(run?BD.run:BD.walk);
   const fx=Math.sin(FL.yaw),fz=-Math.cos(FL.yaw),rx=Math.cos(FL.yaw),rz=Math.sin(FL.yaw);let mx=(fx*f+rx*sd),mz=(fz*f+rz*sd);const ml=Math.hypot(mx,mz);if(ml){mx=mx/ml*sp*dt;mz=mz/ml*sp*dt}
   // 옆으로: 막히면 그 축만 멈춤. 걷는 중엔 STEP 높이까지는 올라섬(계단)
   // 끼임 풀기(2026-12-03): 이미 차·수풀·계단 같은 구조물 안에 들어가 있으면 그 구조물은 무시하고 빠져나가게 하고, 0.4초 넘게 끼어 있으면 그 위로 올려 준다
@@ -285,7 +285,7 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   if(FL.ground)FL.gT=now;if(FL.jq){if(FL.fly||now-FL.jq>150)FL.jq=0;else if(FL.vy<=0&&now-(FL.gT??-1e9)<150){FL.vy=BD.jump;FL.jq=0;FL.gT=-1e9}}
   if(FL.y<-200){FL.y=H(FL.x,FL.z);FL.vy=0}
   if(!WALK&&(!FL.nb||now-FL.nb>700)){FL.nb=now;nearBuildings(FL.x,FL.z,40)}
-  if(WALK&&(!FL.pt||now-FL.pt>150)){FL.pt=now;post({event:'fly',pos:[+FL.x.toFixed(2),+FL.y.toFixed(2),+FL.z.toFixed(2)],yaw:+FL.yaw.toFixed(3)})}
+  if(WALK&&(!FL.pt||now-FL.pt>50)){FL.pt=now; /* 50ms(2026-12-09: 150 → 50, 츄르 대작전이 먹은 시각을 0.01초까지 재서) */post({event:'fly',pos:[+FL.x.toFixed(2),+FL.y.toFixed(2),+FL.z.toFixed(2)],yaw:+FL.yaw.toFixed(3)})}
   if(WALK)inUpdate();
   if(TP&&!FL.ins){FL.pitch=Math.max(-1.2,Math.min(.45,FL.pitch));catPose(dt,ml);thirdCam()}else{camera.mode='walk';camera.pos=[FL.x,0,FL.z];camera.yaw=FL.yaw;camera.pitch=FL.pitch;globalThis.__FLY.y=FL.y+EYE}
   // 턱·연석을 오르내릴 때 화면이 덜컥이지 않게 눈높이를 부드럽게 따라감(크게 바뀌면 바로)
@@ -442,6 +442,9 @@ function voxelFly(o){o=o||{};if(o.activate&&FL){try{window.focus()}catch(_){}FL.
   if(o.on===false){if(FL){touchUI(false);FL=null;chrome(false);globalThis.__FLY=null;if(locked())document.exitPointerLock();setOutline(null);const ob=document.getElementById('orbitBtn');if(ob)ob.click()}return {on:false}}
   if(o.view)TP=o.view==='third'&&(BD===BODIES.cat||o.body==='cat');
   if(o.on&&!FL){WALK=!!o.walk;BD=BODIES[o.body]||BODIES.person;EYE=BD.eye;RAD=BD.rad;if(!WALK){bvAll();loadDoors();let bx=+o.x,bz=+o.z;if(!(isFinite(bx)&&isFinite(bz))){const b=CUKPICK.findB(o.building||'니콜스관');bx=b?b.cx:0;bz=b?b.cz:0}nearBuildings(bx,bz,30)}const [x,z,yw]=spawn(o);chrome(true);FL={x,z,y:surfAt(x,z,H(x,z)+.1),vy:0,yaw:isFinite(+o.yaw)?+o.yaw:yw,pitch:-.15,fly:false,ground:true,slot:0,slots:[{color:'#c0392b'}],t:0};globalThis.__FLY={y:FL.y+EYE};MODE.tool=null;FL.active=true;setTimeout(()=>post({event:'fly',locked:true}),0);touchUI(true);if(ghost){gl.deleteBuffer(ghost.buffer);ghost=null}requestAnimationFrame(step)}
+  // 늘 달리기(2026-12-09 츄르 대작전): Shift를 누른 채 Space가 안 먹는 키보드·입력기(Shift+Space 한/영 전환, 키 세 개 동시 입력 한계)가 있어
+  // 달리면서 점프하려면 Shift를 뗐다 다시 눌러야 했다 → 기본이 달리기, Shift를 누르면 천천히 걷기. 조이스틱은 그대로(끝까지 밀면 달리기)
+  if(FL&&o.autoRun!=null)FL.autoRun=!!o.autoRun;
   if(FL&&o.slots)FL.slots=o.slots.map(s=>s.stamp?{stamp:s.stamp.filter(q=>Array.isArray(q)&&q.length>=4&&okC(q[3])).slice(0,4000),name:s.name}:{color:okC(s.color)?s.color:'#c0392b'});
   if(FL&&isFinite(+o.slot))FL.slot=Math.max(0,Math.min(FL.slots.length-1,+o.slot|0));
   if(FL&&isFinite(+o.x)&&isFinite(+o.z)&&o.teleport){FL.x=+o.x;FL.z=+o.z;FL.y=surfAt(FL.x,FL.z,H(FL.x,FL.z)+.1);for(const up of [3,8,20])if(blocked(FL.x,FL.y,FL.z))FL.y=surfAt(FL.x,FL.z,FL.y+up); /* 계단·턱 아래로 떨어지지 않게 그 위로 */FL.vy=0;if(isFinite(+o.yaw))FL.yaw=+o.yaw;FL.pitch=-.05}
