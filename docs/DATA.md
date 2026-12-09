@@ -82,7 +82,7 @@ tools/build.py            위 모든 것을 dist/index.html 한 파일로 묶음
 | seongsim | SH | 성심관 |
 | kimsuhwan | K | 김수환관 · 컨벤션홀 |
 | convent | - | 수녀원 |
-| church | 교회 | 예수성심성당 |
+| church | 성당 | 예수성심성당 |
 | pharmacy | NP | 정진석추기경약학관 |
 | incubator | BI | 창업보육센터 |
 | concert | C | 콘서트홀 |

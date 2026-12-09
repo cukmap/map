@@ -266,15 +266,18 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   // 끼임 풀기(2026-12-03): 이미 차·수풀·계단 같은 구조물 안에 들어가 있으면 그 구조물은 무시하고 빠져나가게 하고, 0.4초 넘게 끼어 있으면 그 위로 올려 준다
   // 끼임 풀기(2026-12-05 다시): 구조물 안에 들어가 있으면 충돌을 끄던 방식(그 사이 벽을 통과함)을 버리고, 가장 가까운 빈자리로 살짝 밀어낸다. 주변 2 m에 빈자리가 없으면 0.4초 뒤 그 위로 올림
   if(WALK&&!FL.ins&&!FL.fly&&blocked(FL.x,FL.y,FL.z)){FL.stuckT=(FL.stuckT||0)+dt;let fr=null;
+    /* 2026-12-09(사용자 피드백 '치삼이가 계단에 빠져 다 못 올라감'): 계단 디딤판 밑으로 파고들어 끼인 경우, 옆으로 밀기보다 바로 위 디딤판(점프로 닿는 높이)으로 올려 줌 */
+    {const up=surfAt(FL.x,FL.z,FL.y+BD.jump*BD.jump/50*.9);if(up>FL.y+.02&&!blocked(FL.x,up,FL.z))fr=[FL.x,up,FL.z]}
+    if(!fr)
     for(let r=.1;r<=2.01&&!fr;r+=.1)for(let k=0;k<16;k++){const a=k/16*6.2832+(FL.yaw||0),nx=FL.x+Math.sin(a)*r,nz=FL.z-Math.cos(a)*r;let ny=surfAt(nx,nz,FL.y+(BD.step||STEP));if(ny<FL.y-1)ny=FL.y;if(!blocked(nx,ny,nz)){fr=[nx,ny,nz];break}}
-    if(fr){FL.x=fr[0];FL.y=Math.max(fr[1],surfAt(fr[0],fr[2],FL.y+.05));FL.z=fr[2];FL.stuckT=0}
+    if(fr){FL.x=fr[0];FL.y=fr[1];FL.z=fr[2];FL.vy=0;FL.stuckT=0}
     else if(FL.stuckT>.4){const up=surfAt(FL.x,FL.z,FL.y+3);if(up>FL.y){FL.y=up;FL.vy=0;FL.cy=null}FL.stuckT=0}}else FL.stuckT=0
   // 한 번에 10 cm 넘게 움직이지 않게 나눠서(얇은 담·옹벽을 건너뛰지 않게, 2026-12-03)
   FL.mx0=FL.x;FL.mz0=FL.z;const nsub=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.1));for(let sub=0;sub<nsub;sub++)for(const [ax,az] of [[mx/nsub,0],[0,mz/nsub]]){if(!ax&&!az)continue;const nx=FL.x+ax,nz=FL.z+az;let ny=FL.y;
     if(!FL.fly){const g=surfAt(nx,nz,FL.y+(globalThis.__BW?1.05:(BD.step||STEP)));if(g>FL.y&&FL.ground)ny=g}
     if(!blocked(nx,ny,nz)){FL.x=nx;FL.z=nz;FL.y=ny}}
   // 자동 뛰어오르기(2026-12-03 사용자: 자꾸 낀다): 걸으려는데 앞이 턱·담·벤치처럼 점프로 넘을 수 있는 높이에 막혀 거의 못 움직이면 저절로 점프
-  if(WALK&&!FL.fly&&FL.ground&&ml&&!FL.ins){const moved=Math.hypot(FL.x-FL.mx0,FL.z-FL.mz0);if(moved<sp*dt*.3){FL.blk=(FL.blk||0)+dt;if(FL.blk>.12&&SURF){/* 2026-12-07: 0.35 m 앞 한 점만 보면 둥근 수풀처럼 옆면이 먼저 닿는 것은 윗면을 못 찾아 못 넘었다 → 0.3~1 m 앞 여러 점의 가장 높은 윗면 */let top=-1e9;for(const d of [.3,.45,.6,.75,.9,1.05]){const hx=FL.x+mx/ml*d,hz=FL.z+mz/ml*d;top=Math.max(top,surfAt(hx,hz,FL.y+2.2),lowTop(hx,hz,FL.y+2.2))}top-=FL.y;const jh=BD.jump*BD.jump/50*.9;if(top>(BD.step||STEP)&&top<jh){FL.vy=BD.jump;FL.blk=0}}}else FL.blk=0}
+  if(WALK&&!FL.fly&&FL.ground&&ml&&!FL.ins){const moved=((FL.x-FL.mx0)*mx+(FL.z-FL.mz0)*mz)/Math.hypot(mx,mz); /* 가려는 방향으로 나아간 만큼(2026-12-09): 계단 턱에 비스듬히 대면 옆으로 미끄러져 '움직인 것'으로 쳐서 안 뛰던 것 */if(moved<sp*dt*.3){FL.blk=(FL.blk||0)+dt;if(FL.blk>.12&&SURF){/* 2026-12-07: 0.35 m 앞 한 점만 보면 둥근 수풀처럼 옆면이 먼저 닿는 것은 윗면을 못 찾아 못 넘었다 → 0.3~1 m 앞 여러 점의 가장 높은 윗면 *//* 2026-12-09(사용자 피드백 '계단에 빠져 못 올라감'): 가장 높은 곳이 아니라 앞에서 처음 만나는 턱을 봄 — 전에는 1 m 안에 난간·벽 같은 높은 것이 하나라도 있으면 바로 앞 50 cm 계단도 안 뛰었음 */const st0=(BD.step||STEP),jh=BD.jump*BD.jump/50*.9;let top=null;for(const d of [.2,.3,.45,.6,.75,.9,1.05]){const hx=FL.x+mx/ml*d,hz=FL.z+mz/ml*d,t=Math.max(surfAt(hx,hz,FL.y+jh),lowTop(hx,hz,FL.y+jh))-FL.y;if(t>st0){top=t;break}}if(top!=null&&top<jh){FL.vy=BD.jump;FL.blk=0}}}else FL.blk=0}
   const g=surfAt(FL.x,FL.z,FL.y+.05);
   if(FL.fly){const v=L?((held[' ']?1:0)-(held.shift?1:0)):0;const ny=FL.y+v*8*dt;if(!blocked(FL.x,Math.max(ny,g),FL.z))FL.y=Math.max(ny,g);if(FL.y<=g+.001&&held.shift)FL.fly=false;FL.vy=0;FL.ground=FL.y<=g+.001}
   else{if(FL.y>g+.001||FL.vy>0){FL.vy-=25*dt;const ny=FL.y+FL.vy*dt;if(FL.vy>0&&blocked(FL.x,ny,FL.z))FL.vy=0;else FL.y=ny;if(FL.y<=g){FL.y=g;FL.vy=0}}else{FL.y=g;FL.vy=0}FL.ground=FL.y<=g+.001}

@@ -1,5 +1,5 @@
 // ===== 출입구 캐노피 + 건물별 특징 구조물 (현장·학교 공식 사진 판독, 치수 추정) =====
-{const BMAP={L:'도서관',CH:'C',C:'교회','H/T':'H / T'},cm=[];
+{const BMAP={L:'도서관',CH:'C',C:'성당','H/T':'H / T'},cm=[];
  const STY={N:{c:[.93,.93,.91],d:3.0,w:6,h:3.4},V:{c:[.55,.38,.24],d:4.5,w:7,h:3.6,wood:1},'도서관':{c:[.88,.88,.86],d:3.2,w:7,h:3.6,curve:1},C:{c:[.95,.95,.94],d:3.4,w:8,h:3.4,curve:1},B:{c:[.62,.36,.30],d:4.0,w:8,h:4.2},M:{c:[.9,.9,.88],d:2.5,w:5,h:3.2},K:{c:[.86,.86,.84],d:3.0,w:7,h:3.6},'H / T':{c:[.86,.83,.76],d:3.5,w:8,h:4.0},D:{c:[.9,.89,.86],d:2.8,w:6,h:3.4}};
  const box=(a,b,c,d,y0,y1,col)=>{const P=[a,b,c,d];quad(cm,[a[0],y1,a[1]],[b[0],y1,b[1]],[c[0],y1,c[1]],[d[0],y1,d[1]],col);quad(cm,[a[0],y0,a[1]],[d[0],y0,d[1]],[c[0],y0,c[1]],[b[0],y0,b[1]],col.map(v=>v*.82));for(let i=0;i<4;i++){const p=P[i],q=P[(i+1)%4];quad(cm,[p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],col.map(v=>v*.92))}};
  for(const n of NN){if(n.k!=='entrance'||n.id==='E_V_E1'||n.b==='CH'||n.id==='E_SH_E1'||n.id==='E_D_E2F'||n.id==='E_D_W1'||n.id==='E_P_E1'||n.id==='E_I_E1'||n.id==='E_NP_E1'||n.id==='E_B_E2'||n.id==='E_N_E1'||n.id==='E_N_E4F'||n.id==='E_M_N1'||n.b==='BA')continue;const code=BMAP[n.b]||n.b,b=B.find(q=>q.code===code);if(!b||!b.poly)continue;const st=STY[code]||{c:[.88,.88,.86],d:2.4,w:5,h:3.2};

@@ -27,7 +27,7 @@
     BX(P(48,0),wu[0],wu[1],9,2.6,Y-.3,Y+4.0,[.78,.78,.76],0);BX(P(49.5,0),wu[0],wu[1],1.8,.06,Y,Y+2.7,[.16,.20,.22],2.6)}
    for(let u=20;u<69;u+=2){if(u>=43&&u<54)continue;const d=u<36?-47:0;BX(P(u+1,d),wu[0],wu[1],2.02,.06,Y+.5,Y+1.7,[.72,.60,.22],u<36?1.6:1.4);BX(P(u+1,d),wu[0],wu[1],2.02,.3,Y-.2,Y+.5,con,u<36?1.4:1.2)}
    for(const [x,z] of [P(31,-67),P(36,-61),P(9,-58),P(38,-68)]){const wd=[.36,.28,.22],Yt=Y+.45;BX([x,z],U[0],U[1],1.8,.8,Yt+.72,Yt+.8,wd,-.4);for(const o of[-.9,.9])BX([x+Vv[0]*o,z+Vv[1]*o],U[0],U[1],1.8,.3,Yt+.42,Yt+.48,wd,-.15);BX([x,z],U[0],U[1],.15,.15,Yt,Yt+.72,wd,-.08)}
-   const b=bOf('교회');if(b){const C=b.poly.reduce((s2,p)=>[s2[0]+p[0]/b.poly.length,s2[1]+p[1]/b.poly.length],[0,0]),g=lvlOf(b),P0=b.spec.parts[0],ye=g+P0.height-(P0.parapet||0),r0=Math.max(...b.poly.map(p=>Math.hypot(p[0]-C[0],p[1]-C[1]))),ri=r0*Math.cos(Math.PI/8),bw=[.74,.68,.60],dk=[.16,.17,.18];
+   const b=bOf('성당');if(b){const C=b.poly.reduce((s2,p)=>[s2[0]+p[0]/b.poly.length,s2[1]+p[1]/b.poly.length],[0,0]),g=lvlOf(b),P0=b.spec.parts[0],ye=g+P0.height-(P0.parapet||0),r0=Math.max(...b.poly.map(p=>Math.hypot(p[0]-C[0],p[1]-C[1]))),ri=r0*Math.cos(Math.PI/8),bw=[.74,.68,.60],dk=[.16,.17,.18];
     for(let k=0;k<8;k++){const m=(k+1)/8*6.283,c=[C[0]+Math.cos(m)*ri,C[1]+Math.sin(m)*ri],ux=-Math.sin(m),uz=Math.cos(m),w=2*r0*Math.sin(Math.PI/8);
       BX(c,ux,uz,w,.12,g,ye-.6,bw,.02);
       if(k===5){BX(c,ux,uz,7.4,2.4,g,g+3.9,bw,0);BX(c,ux,uz,5.2,.06,g,g+2.9,dk,2.4);BX(c,ux,uz,5.6,.9,g+2.9,g+3.15,[.30,.60,.56],2.4);for(const q of[-.25,.25])BX([c[0]+ux*q,c[1]+uz*q],ux,uz,.08,.05,g+1.0,g+1.6,[.80,.56,.24],2.47)}

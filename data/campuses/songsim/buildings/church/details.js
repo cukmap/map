@@ -1,5 +1,5 @@
  // 14) 예수성심성당 (2026-11-11 나무위키 사진): 땅을 파서 지은 성당 — 팔각 마당을 둘러싼 옹벽(서·남·동, 북쪽은 광장 쪽으로 열림) + 위 나무 울타리, 마당은 돌 포장
- {const b=bOf('교회');if(b){const C=b.poly.reduce((s2,p)=>[s2[0]+p[0]/b.poly.length,s2[1]+p[1]/b.poly.length],[0,0]),g=lvlOf(b),R=24,hW=3.4,stone=[.80,.78,.72],wood=[.58,.42,.28];
+ {const b=bOf('성당');if(b){const C=b.poly.reduce((s2,p)=>[s2[0]+p[0]/b.poly.length,s2[1]+p[1]/b.poly.length],[0,0]),g=lvlOf(b),R=24,hW=3.4,stone=[.80,.78,.72],wood=[.58,.42,.28];
    const pt=(a,r)=>[C[0]+Math.cos(a)*r,C[1]+Math.sin(a)*r];
    for(let k=0;k<8;k++){const a0=(k+.5)/8*6.283,a1=(k+1.5)/8*6.283,m=(a0+a1)/2;if(Math.sin(m)<-.3)continue;   // 북쪽(광장 쪽) 열림
     const p=pt(a0,R),q=pt(a1,R),mm=[(p[0]+q[0])/2,(p[1]+q[1])/2],l=Math.hypot(q[0]-p[0],q[1]-p[1]),ux=(q[0]-p[0])/l,uz=(q[1]-p[1])/l;
