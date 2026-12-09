@@ -292,7 +292,11 @@ function step(now){if(!FL)return;const dt=Math.min(.1,(now-(FL.t||now))/1000);FL
   {const ty=globalThis.__FLY.y;if(FL.cy==null||Math.abs(ty-FL.cy)>1.5||FL.fly)FL.cy=ty;else FL.cy+=(ty-FL.cy)*Math.min(1,dt*9);globalThis.__FLY.y=FL.cy}
   if(hold&&now-holdT>220){holdT=now;hold==='break'?doBreak():doPlace()}
   if(!WALK&&now-aimT>60){aimT=now;const p=L?aim():null;if(p&&p.hit==='vox')setOutline(p.cell,[.1,.12,.14]);else if(p&&p.prev)setOutline(p.prev,[.95,.95,.95]);else setOutline(null)}}
-addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=e.key.toLowerCase();e.preventDefault();e.stopImmediatePropagation();
+// 키 이름(2026-12-09): e.key 대신 자판 위치(e.code)로. 한글 입력 상태면 W가 'ㅈ', 한/영 전환에 쓰이는 Shift+Space는 'Process'로 와서
+// 달리면서(Shift) 점프(Space)가 안 되고 WASD도 안 먹었다. 위치로 보면 입력기 상태와 상관없이 같은 키
+const KEYC={Space:' ',ShiftLeft:'shift',ShiftRight:'shift',ControlLeft:'control',ControlRight:'control'};
+const keyOf=e=>KEYC[e.code]||(/^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():/^Digit[0-9]$/.test(e.code)?e.code.slice(5):String(e.key||'').toLowerCase());
+addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=keyOf(e);e.preventDefault();e.stopImmediatePropagation();
   if(k===' '&&!e.repeat){const now=performance.now();if(now-lastSpace<300&&!WALK){FL.fly=!FL.fly;FL.vy=0;post({event:'fly',flying:FL.fly})}else if(!FL.fly)FL.jq=now;lastSpace=now}
   // 달리기: W를 빠르게 두 번(마인크래프트처럼). 걷기 모드는 Shift도. Ctrl+W는 브라우저가 창을 닫아 버려서 쓰지 않게 한다
   if(k==='w'&&!e.repeat){const now=e.timeStamp;if(now-(FL.lastW||-1e9)<350)FL.sprint=true;FL.lastW=now}
@@ -301,7 +305,7 @@ addEventListener('keydown',e=>{if(!FL||!(locked()||FL.active))return;const k=e.k
   if(/^[1-9]$/.test(k)&&!WALK){FL.slot=+k-1;post({event:'fly',slot:FL.slot})}
   if(k==='e'&&!WALK){document.exitPointerLock();post({event:'fly',menu:'palette'})}
   held[k]=true},true);
-addEventListener('keyup',e=>{if(!FL)return;const ku=e.key.toLowerCase();held[ku]=false;if(ku==='w')FL.sprint=false;if(locked()){e.stopImmediatePropagation()}},true);
+addEventListener('keyup',e=>{if(!FL)return;const ku=keyOf(e);held[ku]=false;if(ku==='w')FL.sprint=false;if(locked()){e.stopImmediatePropagation()}},true);
 addEventListener('blur',()=>{for(const k in held)held[k]=false;if(FL)FL.sprint=false});
 for(const t of ['pointerdown','pointerup','pointermove','click','dblclick'])canvas.addEventListener(t,e=>{if(!FL)return;e.stopImmediatePropagation();e.preventDefault();
   if(t==='pointerdown'){try{window.focus()}catch(_){}if(!locked()&&(!FL.active||e.pointerType==='mouse')&&e.pointerType!=='touch'&&e.pointerType!=='pen'){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}return}if(WALK)return;if(e.button===0){doBreak();hold='break';holdT=performance.now()}else if(e.button===2){doPlace();hold='place';holdT=performance.now()}else if(e.button===1)doPick()}

@@ -92,9 +92,11 @@ async function board(req, env, url, now) {
   const me = await uidOf(req, env);
   const depts = (await env.DB.prepare(`SELECT dept, SUM(score) AS total, COUNT(DISTINCT uid) AS people FROM ct_runs WHERE day <= ? AND score > 0 AND dept != '' GROUP BY dept ORDER BY total DESC, people DESC LIMIT 10`).bind(day).all()).results;
   const myRank = me ? best.findIndex(r => r.uid === me) : -1;
-  const first = (await env.DB.prepare('SELECT MIN(day) AS d FROM ct_runs WHERE score > 0').first())?.d || day; // 지난 날 랭킹 넘겨 보기의 끝
+  // 지난 날 랭킹(달력): 참여자가 있는 날과 그날 참여 인원. first = 기록이 있는 첫날(이보다 앞으로는 안 감)
+  const days = (await env.DB.prepare('SELECT day, COUNT(DISTINCT uid) AS n FROM ct_runs WHERE score > 0 GROUP BY day ORDER BY day').all()).results;
+  const first = days.length ? days[0].day : day;
   return json({
-    day, first, players: best.length,
+    day, first, days, players: best.length,
     top: best.slice(0, R.TOP).map((r, i) => ({ rank: i + 1, id: r.hp ? r.id : null, name: r.name, dept: r.dept, score: r.score, ms: r.ms, me: r.uid === me })),
     me: myRank >= 0 ? { rank: myRank + 1, score: best[myRank].score, ms: best[myRank].ms } : null,
     depts: depts.map(d => ({ dept: d.dept, total: d.total, people: d.people }))
