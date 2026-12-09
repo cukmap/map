@@ -73,7 +73,7 @@ tools/build.py            위 모든 것을 dist/index.html 한 파일로 묶음
 | nichols | N | 니콜스관 |
 | maria | M | 마리아관 |
 | michael | H / T | 미카엘관 |
-| annex | ? | 부속건물(용도 미확인) |
+| annex | 사제관 | 사제관 |
 | andrea | AD | 안드레아관 |
 | paul | P | 바오로관 |
 | bambino | BA | 밤비노관 |
