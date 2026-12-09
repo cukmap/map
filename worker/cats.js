@@ -130,8 +130,11 @@ async function addRun(req, env, now) {
   const ms = Math.round((seen.size ? last : R.ROUND_S) * 1000);
   // 지나간 길: 검사하지 않고 그대로 저장(발표 자료·동선 보기용). 1초마다 [x, z], 길이만 제한
   const path = Array.isArray(b.path) ? b.path.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)).slice(0, 400).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) : [];
+  // 이번 판 전까지의 오늘 내 최고 기록(끝 화면 "내 최고 기록 1초 단축!" 한 줄용, 2026-12-09 사용자)
+  const prev = await env.DB.prepare('SELECT score, ms FROM ct_runs WHERE day = ? AND uid = ? AND score > 0 ORDER BY score DESC, ms ASC, id ASC LIMIT 1').bind(day, uid).first();
   await env.DB.prepare('INSERT INTO ct_runs (day, uid, name, dept, score, ms, at, path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(day, uid, name, dept, seen.size, ms, now, JSON.stringify(path)).run();
-  return board(req, env, new URL('http://x/?day=' + day), now);
+  const out = await (await board(req, env, new URL('http://x/?day=' + day), now)).json();
+  return json({ ...out, run: { score: seen.size, ms }, prev: prev ? { score: prev.score, ms: prev.ms } : null });
 }
 
 export async function catsApi(request, env, p) {
