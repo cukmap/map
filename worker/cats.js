@@ -74,12 +74,13 @@ async function todayInfo(now) {
 }
 
 // 오늘 랭킹: 사람마다 가장 좋은 판 하나(츄르를 하나 이상 먹은 판만).
-// 학과별 합계는 누적(2026-12-09 사용자: 하루 참여 10명 남짓이라 일 단위는 금방 끝남) — 사람마다 하루 가장 좋은 점수를 그날까지 모두 더함(하루에 여러 판 해도 한 번만)
+// 학과별 합계는 누적(2026-12-09 사용자: 하루 참여 10명 남짓이라 일 단위는 금방 끝남) — 첫날부터 그날까지 모든 판의 츄르를 다 더함
+// (같은 날 여러 판도 전부, 상한 없음 — 사용자: 여러 번 할수록 학과 점수가 늘어야 다시 할 이유가 생김)
 async function board(req, env, url, now) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : today(now);
   const best = (await env.DB.prepare(`SELECT id, uid, name, dept, score, ms, length(path) > 20 AS hp FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY uid ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day = ? AND score > 0) WHERE rn = 1 ORDER BY score DESC, ms ASC, id ASC`).bind(day).all()).results;
   const me = await uidOf(req, env);
-  const depts = (await env.DB.prepare(`SELECT dept, SUM(score) AS total, COUNT(DISTINCT uid) AS people FROM (SELECT uid, dept, score, ROW_NUMBER() OVER (PARTITION BY uid, day ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day <= ? AND score > 0) WHERE rn = 1 AND dept != '' GROUP BY dept ORDER BY total DESC, people DESC LIMIT 10`).bind(day).all()).results;
+  const depts = (await env.DB.prepare(`SELECT dept, SUM(score) AS total, COUNT(DISTINCT uid) AS people FROM ct_runs WHERE day <= ? AND score > 0 AND dept != '' GROUP BY dept ORDER BY total DESC, people DESC LIMIT 10`).bind(day).all()).results;
   const myRank = me ? best.findIndex(r => r.uid === me) : -1;
   return json({
     day, players: best.length,
