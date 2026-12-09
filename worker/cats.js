@@ -73,18 +73,19 @@ async function todayInfo(now) {
   return json({ day, rules: { roundS: R.ROUND_S, near: R.NEAR }, spots: daySpots(day).map(s => ({ id: s.id, name: s.name, hint: s.hint, x: s.at[0], z: s.at[1] })) });
 }
 
-// 오늘 랭킹: 사람마다 가장 좋은 판 하나(츄르를 하나 이상 먹은 판만). 학과별 합계(사람마다 가장 좋은 점수의 합)
+// 오늘 랭킹: 사람마다 가장 좋은 판 하나(츄르를 하나 이상 먹은 판만).
+// 학과별 합계는 누적(2026-12-09 사용자: 하루 참여 10명 남짓이라 일 단위는 금방 끝남) — 사람마다 하루 가장 좋은 점수를 그날까지 모두 더함(하루에 여러 판 해도 한 번만)
 async function board(req, env, url, now) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : today(now);
   const best = (await env.DB.prepare(`SELECT id, uid, name, dept, score, ms, length(path) > 20 AS hp FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY uid ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day = ? AND score > 0) WHERE rn = 1 ORDER BY score DESC, ms ASC, id ASC`).bind(day).all()).results;
   const me = await uidOf(req, env);
-  const depts = new Map(); for (const r of best) { if (!r.dept) continue; const d = depts.get(r.dept) || { dept: r.dept, total: 0, people: 0 }; d.total += r.score; d.people++; depts.set(r.dept, d); }
+  const depts = (await env.DB.prepare(`SELECT dept, SUM(score) AS total, COUNT(DISTINCT uid) AS people FROM (SELECT uid, dept, score, ROW_NUMBER() OVER (PARTITION BY uid, day ORDER BY score DESC, ms ASC, id ASC) AS rn FROM ct_runs WHERE day <= ? AND score > 0) WHERE rn = 1 AND dept != '' GROUP BY dept ORDER BY total DESC, people DESC LIMIT 10`).bind(day).all()).results;
   const myRank = me ? best.findIndex(r => r.uid === me) : -1;
   return json({
     day, players: best.length,
     top: best.slice(0, R.TOP).map((r, i) => ({ rank: i + 1, id: r.hp ? r.id : null, name: r.name, dept: r.dept, score: r.score, ms: r.ms, me: r.uid === me })),
     me: myRank >= 0 ? { rank: myRank + 1, score: best[myRank].score, ms: best[myRank].ms } : null,
-    depts: [...depts.values()].sort((a, b) => b.total - a.total || b.people - a.people).slice(0, 10)
+    depts: depts.map(d => ({ dept: d.dept, total: d.total, people: d.people }))
   });
 }
 
