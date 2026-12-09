@@ -16,7 +16,7 @@ cats.cukmap.com(「치삼이의 츄르 대작전」 시안)이 쓰는 기록 저
 | 요청 | 하는 일 |
 |---|---|
 | `GET /api/cats/today` | 오늘 날짜, 규칙, 츄르 자리 10개 `{id, name, hint, x, z}` |
-| `GET /api/cats/board?day=YYYY-MM-DD` | 랭킹 20등까지, 내 순위, 학과별 누적 합계(10위까지) |
+| `GET /api/cats/board?day=YYYY-MM-DD` | 랭킹 20등까지, 내 순위, 학과별 누적 합계(10위까지), 기록이 있는 첫날(first) |
 | `POST /api/cats/run` `{day, name, dept, got:[{id,t}], path:[[x,y,z],…]}` | 한 판 올리기 → 새 랭킹 |
 
 사람 구분은 canvas와 같아요: 브라우저가 만든 무작위 값을 `x-cats-id` 머리글로 보내고, 서버는 해시만 저장해요.
