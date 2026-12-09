@@ -2,9 +2,12 @@
 // 메인 Worker(index.js)가 /api/cats/* 를 이리로 넘긴다. 표는 첫 요청 때 만든다.
 //
 // 하루에 한 판(오늘의 판): 츄르 자리는 아래 SPOTS 중에서 날짜(한국 시각)로 정해져 모두 같다.
-// 한 판 = 제한 시간(R.ROUND_S) 안에 츄르를 최대한 많이. 같은 개수면 플레이 시간이 짧은 사람이 앞(다 먹으면 그 시각, 아니면 3분).
+// 한 판 = 제한 시간(R.ROUND_S) 안에 츄르를 최대한 많이. 같은 개수면 그 개수를 먼저 채운 사람이 앞(마지막 츄르를 먹은 시각).
+// 학과는 정해진 목록(cats-depts.js)에서 고름. 예전에 자유롭게 적은 학과는 첫 요청 때 정식 명칭으로 합침.
 // 부정행위 검사는 두지 않는다(2026-12-07 사용자: 프로젝트용 게임이라 굳이 막을 이유가 없고 불필요한 장치는 빼기). 올라온 츄르 기록이 오늘의 자리인지 정도만 본다.
 // 사람 구분: canvas와 같은 방식(브라우저가 만든 무작위 값 x-cats-id 의 해시). 가입 없음.
+
+import { DEPTS, deptOf } from './cats-depts.js';
 
 const R = {
   ROUND_S: 180,        // 한 판 3분
@@ -44,7 +47,14 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS ct_runs_day ON ct_runs(day, score DESC, ms ASC)`
 ];
 let ready = false;
-async function ensure(db) { if (ready) return; await db.batch(SCHEMA.map(s => db.prepare(s))); ready = true; }
+async function ensure(db) { if (ready) return; await db.batch(SCHEMA.map(s => db.prepare(s))); await mergeDepts(db); ready = true; }
+// 예전 기록의 학과 이름을 정식 명칭으로(2026-12-09 사용자: '정보통신전자공학'·'정통'처럼 같은 학과가 갈라져 보임). 못 알아본 이름은 그대로 둠
+async function mergeDepts(db) {
+  const OK = new Set(DEPTS.map(d => d.name));
+  const rows = (await db.prepare(`SELECT DISTINCT dept FROM ct_runs WHERE dept != ''`).all()).results;
+  const ups = []; for (const { dept } of rows) { if (OK.has(dept)) continue; const to = deptOf(dept); if (to) ups.push(db.prepare('UPDATE ct_runs SET dept = ? WHERE dept = ?').bind(to, dept)); }
+  if (ups.length) await db.batch(ups);
+}
 
 function cors(req, env) {
   const o = req.headers.get('origin') || '', BASE = env.BASE_HOST || 'cukmap.com';
@@ -70,7 +80,7 @@ function daySpots(day) {
 
 async function todayInfo(now) {
   const day = today(now);
-  return json({ day, rules: { roundS: R.ROUND_S, near: R.NEAR }, spots: daySpots(day).map(s => ({ id: s.id, name: s.name, hint: s.hint, x: s.at[0], z: s.at[1] })) });
+  return json({ day, rules: { roundS: R.ROUND_S, near: R.NEAR }, depts: DEPTS, spots: daySpots(day).map(s => ({ id: s.id, name: s.name, hint: s.hint, x: s.at[0], z: s.at[1] })) });
 }
 
 // 오늘 랭킹: 사람마다 가장 좋은 판 하나(츄르를 하나 이상 먹은 판만).
@@ -105,7 +115,7 @@ async function addRun(req, env, now) {
   let b; try { b = await req.json(); } catch { return err('형식이 맞지 않아요.'); }
   const day = today(now); if (b.day !== day) return err('날짜가 바뀌었어요. 새로고침하고 오늘의 판을 다시 해 주세요.', 409);
   const name = clean(b.name, 12); if (name.length < 1) return err('닉네임을 적어 주세요.');
-  const dept = clean(b.dept, 20);
+  const dept = deptOf(clean(b.dept, 30)); // 목록에 없는 이름은 학과 없이
   const spots = new Map(daySpots(day).map(s => [s.id, s]));
   const got = Array.isArray(b.got) ? b.got : []; const seen = new Set(); let last = 0;
   for (const g of got) {
